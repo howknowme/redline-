@@ -5,8 +5,8 @@
     "Redline.Data",
     "Redline.Contracts",
     "Redline.Core",
-    "Redline.App",
-    "Unity.TextMeshPro"
+    "Redline.UI",
+    "Redline.App"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

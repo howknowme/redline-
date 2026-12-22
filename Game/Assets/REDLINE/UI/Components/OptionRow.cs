@@ -14,6 +14,9 @@ namespace Redline.UI
 
         public abstract Selectable Focusable { get; }
 
+        /// <summary>All controls of the row from left to right.</summary>
+        public virtual Selectable[] Focusables => new[] { Focusable };
+
         public bool IsAvailable { get; private set; } = true;
 
         protected ILocalizationService Localization { get; private set; }

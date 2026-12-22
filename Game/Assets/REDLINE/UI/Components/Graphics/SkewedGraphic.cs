@@ -50,18 +50,22 @@ namespace Redline.UI
             var topLeft = new Vector2(rect.xMin + offset, rect.yMax);
             var topRight = new Vector2(rect.xMax + offset, rect.yMax);
             var bottomRight = new Vector2(rect.xMax - offset, rect.yMin);
-            float feather = canvas != null ? 1f / Mathf.Max(0.01f, canvas.scaleFactor) : 1f;
+            float feather = MeshLines.PixelSize(canvas);
 
             if (outline > 0f)
             {
-                AddLine(vh, bottomLeft, topLeft, feather);
-                AddLine(vh, topLeft, topRight, feather);
-                AddLine(vh, topRight, bottomRight, feather);
-                AddLine(vh, bottomRight, bottomLeft, feather);
+                Vector2 side = Normal(bottomLeft, topLeft);
+                Vector2 top = Normal(topLeft, topRight);
+                Vector2 rising = Joint(side, top);
+                Vector2 falling = Joint(top, -side);
+                AddLine(vh, bottomLeft, topLeft, -falling, rising, feather);
+                AddLine(vh, topLeft, topRight, rising, falling, feather);
+                AddLine(vh, topRight, bottomRight, falling, -rising, feather);
+                AddLine(vh, bottomRight, bottomLeft, -rising, -falling, feather);
                 return;
             }
 
-            Color end = useGradient ? endColor * new Color(1f, 1f, 1f, color.a) : color;
+            Color end = useGradient ? endColor : color;
             AddQuad(vh, bottomLeft, topLeft, topRight, bottomRight, color, color, end, end);
             if (Mathf.Approximately(skew, 0f))
             {
@@ -76,8 +80,21 @@ namespace Redline.UI
             AddQuad(vh, bottomRight, topRight, topRight + shift, bottomRight + shift, end, end, endClear, endClear);
         }
 
-        private void AddLine(VertexHelper vh, Vector2 from, Vector2 to, float feather) =>
-            MeshLines.Add(vh, from, to, outline, feather, color);
+        private void AddLine(VertexHelper vh, Vector2 from, Vector2 to, Vector2 fromJoint, Vector2 toJoint, float feather) =>
+            MeshLines.Strip(vh, from, to, fromJoint, toJoint, outline * 0.5f, feather, color);
+
+        private static Vector2 Normal(Vector2 from, Vector2 to)
+        {
+            Vector2 direction = (to - from).normalized;
+            return new Vector2(-direction.y, direction.x);
+        }
+
+        /// <summary>Mitre between two edges, so the corners stay sharp and closed.</summary>
+        private static Vector2 Joint(Vector2 a, Vector2 b)
+        {
+            Vector2 middle = (a + b).normalized;
+            return middle / Mathf.Max(0.3f, Vector2.Dot(middle, a));
+        }
 
         private static void AddQuad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d,
             Color colorA, Color colorB, Color colorC, Color colorD)

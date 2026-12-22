@@ -22,6 +22,7 @@ namespace Redline.UI
         [SerializeField] internal TMP_Text statusText;
 
         private readonly Dictionary<string, SliderRow> _sliders = new Dictionary<string, SliderRow>();
+        private readonly FocusGrid _focus = new FocusGrid();
         private SwatchRow _bodyRow;
         private SwatchRow _wheelRow;
         private DropdownRow _liveryRow;
@@ -32,7 +33,7 @@ namespace Redline.UI
         {
             BuildRows();
             categories.Initialize();
-            categories.Changed += _ => scroll.content.anchoredPosition = Vector2.zero;
+            categories.Changed += OnCategoryChanged;
             presetRow.Configure(Context.Localization, "garage.preset", PresetTexts);
             presetRow.IndexChanged += LoadPreset;
             savePresetButton.Clicked += SavePreset;
@@ -51,6 +52,8 @@ namespace Redline.UI
             categories.Open(0);
             RefreshAll();
         }
+
+        protected override void OnShown() => LinkFocus();
 
         private void OnDestroy()
         {
@@ -84,6 +87,30 @@ namespace Redline.UI
             }
 
             return true;
+        }
+
+        private void OnCategoryChanged(int index)
+        {
+            scroll.content.anchoredPosition = Vector2.zero;
+            LinkFocus();
+        }
+
+        private void LinkFocus()
+        {
+            if (!IsShown)
+            {
+                return;
+            }
+
+            RedlineButton[] tabs = categories.tabs;
+            _focus.Clear();
+            _focus.Add(tabs[0], tabs[1], tabs[2]);
+            _focus.Add(tabs[3], tabs[4], tabs[5]);
+            _focus.AddPage(categories.Page(categories.Current));
+            _focus.Add(presetRow.Focusable);
+            _focus.Add(savePresetButton, deletePresetButton);
+            _focus.Add(applyButton, resetButton, backButton);
+            _focus.Link();
         }
 
         private bool IsTyping()
@@ -282,9 +309,17 @@ namespace Redline.UI
 
         private void RefreshStatus()
         {
-            applyButton.interactable = Service.IsDirty;
-            deletePresetButton.interactable = SelectedUserPreset != null;
-            savePresetButton.interactable = Service.UserPresets.Count < GarageService.MaxUserPresets;
+            bool canDelete = SelectedUserPreset != null;
+            bool canSave = Service.UserPresets.Count < GarageService.MaxUserPresets;
+            if (applyButton.interactable != Service.IsDirty || deletePresetButton.interactable != canDelete
+                || savePresetButton.interactable != canSave)
+            {
+                applyButton.interactable = Service.IsDirty;
+                deletePresetButton.interactable = canDelete;
+                savePresetButton.interactable = canSave;
+                LinkFocus();
+            }
+
             bool connected = Context.Systems.Tuning.IsAvailable && Context.Systems.Customization.IsAvailable;
             statusText.text = Context.Localization.Get(!connected ? "garage.status.not_connected"
                 : Service.IsDirty ? "settings.status.dirty" : "settings.status.clean");

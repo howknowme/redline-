@@ -46,7 +46,7 @@ namespace Redline.UI
         {
             IsShown = true;
             SetInteractive(true);
-            _visibility.To(1f, Context.Theme.Duration(UiTokens.Motion.Screen), UiTokens.Motion.ScreenEase);
+            _visibility.To(1f, Context.Theme.Duration(UiTokens.Timing.Screen), UiTokens.Timing.ScreenEase);
             Render();
             OnShown();
             FocusDefault();
@@ -63,7 +63,7 @@ namespace Redline.UI
             _lastSelected = selected != null && selected.transform.IsChildOf(transform) ? selected : null;
             IsShown = false;
             SetInteractive(false);
-            _visibility.To(0f, Context.Theme.Duration(UiTokens.Motion.Screen), UiTokens.Motion.ScreenEase);
+            _visibility.To(0f, Context.Theme.Duration(UiTokens.Timing.Screen), UiTokens.Timing.ScreenEase);
             Render();
             OnHidden();
         }
@@ -119,7 +119,7 @@ namespace Redline.UI
             float visible = _visibility.Value;
             _canvas.enabled = IsShown || visible > 0f;
             _group.alpha = visible;
-            content.anchoredPosition = _contentOrigin + new Vector2((visible - 1f) * UiTokens.Motion.ScreenShift, 0f);
+            content.anchoredPosition = _contentOrigin + new Vector2((visible - 1f) * UiTokens.Timing.ScreenShift, 0f);
         }
     }
 }

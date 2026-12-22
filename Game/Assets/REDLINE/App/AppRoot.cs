@@ -35,6 +35,9 @@ namespace Redline.App
         [Tooltip("Folder inside persistentDataPath. The preview scene uses its own.")]
         [SerializeField] internal string saveFolder = "Save";
 
+        /// <summary>Lets automated tests keep the player's save untouched. Null in the game.</summary>
+        internal static string SaveFolderOverride;
+
         private InputActionAsset _inputAsset;
         private UnityInputProvider _input;
         private UnityBindingService _bindings;
@@ -49,6 +52,7 @@ namespace Redline.App
         public SettingsService Settings => _settings;
         public GarageService Garage { get; private set; }
         public GameFlow Flow => _flow;
+        public Contracts.ILocalizationService Localization { get; private set; }
 
         private void Awake()
         {
@@ -61,6 +65,7 @@ namespace Redline.App
 
             _settings = new SettingsService(catalog, _save.Settings, display);
             LocalizationService localization = CreateLocalization(log);
+            Localization = localization;
             var audioService = new UnityAudioService(uiAudio, mixer);
             _graphics = new GraphicsApplier();
             Garage = new GarageService(_save.Garage);
@@ -146,7 +151,7 @@ namespace Redline.App
         private JsonSaveService CreateSaveService(UnityLog log)
         {
             var serializer = new SaveSerializer(SaveDocument.CurrentVersion, Array.Empty<ISaveMigration>());
-            string folder = Path.Combine(Application.persistentDataPath, saveFolder);
+            string folder = Path.Combine(Application.persistentDataPath, SaveFolderOverride ?? saveFolder);
             return new JsonSaveService(folder, serializer, SaveSanitizer.Repair, () => DateTime.UtcNow, log);
         }
 

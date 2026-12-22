@@ -57,7 +57,7 @@ namespace Redline.UI
             _result = Context.Commands.LastResult;
             _shownScore = -1;
             _count.Snap(0f);
-            _count.To(1f, Context.Theme.Duration(UiTokens.Motion.Count), UiTokens.Motion.CountEase);
+            _count.To(1f, Context.Theme.Duration(UiTokens.Timing.Count), UiTokens.Timing.CountEase);
             RefreshStats();
             RefreshTrack();
             RenderScore();
@@ -120,7 +120,8 @@ namespace Redline.UI
             if (hasOutline)
             {
                 trackLine.SetTrack(track.Outline, track.IsClosed);
-                startMarker.anchoredPosition = trackLine.GetLocalPoint(0);
+                // The marker is anchored to the center of the map.
+                startMarker.anchoredPosition = trackLine.GetLocalPoint(0) - trackLine.rectTransform.rect.center;
             }
         }
     }

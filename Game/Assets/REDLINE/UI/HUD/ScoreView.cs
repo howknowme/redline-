@@ -50,7 +50,7 @@ namespace Redline.UI
             float target = combo ? 1f : 0f;
             if (!Mathf.Approximately(_combo.Target, target))
             {
-                _combo.To(target, _theme.Duration(UiTokens.Motion.Screen), UiTokens.Motion.ScreenEase);
+                _combo.To(target, _theme.Duration(UiTokens.Timing.Screen), UiTokens.Timing.ScreenEase);
             }
 
             long points = combo ? score.Chain : score.Total;
@@ -73,7 +73,7 @@ namespace Redline.UI
                 if (score.Multiplier > _multiplier && _multiplier > 0)
                 {
                     _pulse.Snap(1.35f);
-                    _pulse.To(1f, _theme.Duration(UiTokens.Motion.Pulse), UiTokens.Motion.PulseEase);
+                    _pulse.To(1f, _theme.Duration(UiTokens.Timing.Pulse), UiTokens.Timing.PulseEase);
                 }
 
                 _multiplier = score.Multiplier;

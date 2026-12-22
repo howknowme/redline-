@@ -19,6 +19,7 @@ namespace Redline.UI
         public event Action<string> PaintChosen;
 
         public override Selectable Focusable => swatches[0];
+        public override Selectable[] Focusables => swatches;
 
         public void Configure(ILocalizationService localization, string labelKey, IReadOnlyList<PaintOption> paints)
         {

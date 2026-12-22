@@ -59,7 +59,7 @@ namespace Redline.UI
                 return;
             }
 
-            float feather = canvas != null ? 1f / Mathf.Max(0.01f, canvas.scaleFactor) : 1f;
+            float feather = MeshLines.PixelSize(canvas);
             int segments = Mathf.Max(1, Mathf.CeilToInt(sweep / DegreesPerSegment));
             Vector2 previous = Direction(startAngle);
             for (int i = 1; i <= segments; i++)

@@ -46,7 +46,7 @@ namespace Redline.UI
 
         private void OnToggled(bool value)
         {
-            _position.To(value ? 1f : 0f, theme.Duration(UiTokens.Motion.Focus), UiTokens.Motion.FocusEase);
+            _position.To(value ? 1f : 0f, theme.Duration(UiTokens.Timing.Focus), UiTokens.Timing.FocusEase);
             RefreshText();
             Render();
             ValueChanged?.Invoke(value);

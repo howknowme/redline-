@@ -34,6 +34,7 @@ namespace Redline.UI
         [SerializeField] internal LocalizedText confirmLabel;
         [SerializeField] internal LocalizedText cancelLabel;
 
+        private readonly FocusGrid _focus = new FocusGrid();
         private Canvas _canvas;
         private CanvasGroup _group;
         private DialogRequest _request;
@@ -74,6 +75,9 @@ namespace Redline.UI
             _shownSecond = -1;
             message.text = request.Message();
             SetVisible(true);
+            _focus.Clear();
+            _focus.Add(confirmButton, cancelButton);
+            _focus.Link();
             FocusDefault();
         }
 

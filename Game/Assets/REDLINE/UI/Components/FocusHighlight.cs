@@ -50,8 +50,8 @@ namespace Redline.UI
 
         private void Animate(float target)
         {
-            float duration = theme != null ? theme.Duration(UiTokens.Motion.Focus) : UiTokens.Motion.Focus;
-            _focus.To(target, duration, UiTokens.Motion.FocusEase);
+            float duration = theme != null ? theme.Duration(UiTokens.Timing.Focus) : UiTokens.Timing.Focus;
+            _focus.To(target, duration, UiTokens.Timing.FocusEase);
             Render();
         }
 

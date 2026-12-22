@@ -19,11 +19,16 @@ namespace Redline.UI
         [SerializeField] internal RedlineButton resetButton;
         [SerializeField] internal RedlineButton backButton;
         [SerializeField] internal TMP_Text statusText;
+        [Tooltip("Column names above the key bindings.")]
+        [SerializeField] internal RectTransform bindingsHeader;
 
         private readonly List<Action> _refresh = new List<Action>();
         private readonly List<DropdownRow> _dropdowns = new List<DropdownRow>();
         private readonly List<SliderRow> _sliders = new List<SliderRow>();
         private readonly List<BindingRow> _bindingRows = new List<BindingRow>();
+
+        private readonly FocusGrid _focus = new FocusGrid();
+        private bool _availabilityChanged;
 
         private SettingsService Service => Context.Settings;
 
@@ -34,6 +39,8 @@ namespace Redline.UI
                 AddRow(item, sections.Page((int)item.Section));
             }
 
+            // Rows are appended at runtime, so the header moves below the sliders first.
+            bindingsHeader.SetAsLastSibling();
             foreach (ActionDefinition action in ActionCatalog.Actions)
             {
                 if (action.Rebindable)
@@ -56,6 +63,8 @@ namespace Redline.UI
             sections.Open(0);
             Refresh();
         }
+
+        protected override void OnShown() => LinkFocus();
 
         private void OnDestroy()
         {
@@ -106,7 +115,7 @@ namespace Redline.UI
             switch (item.Kind)
             {
                 case SettingKind.Slider:
-                    SliderRow slider = Instantiate(theme.sliderRow, page);
+                    SliderRow slider = Instantiate(theme.sliderRowWide, page);
                     slider.Configure(Context.Localization, item.LabelKey, item.Min, item.Max, item.Step,
                         item.Format == ValueFormat.Percent ? 0.01f : 1f, v => FormatValue(item.Format, v));
                     slider.ValueChanged += v => Service.SetDraft(item.Id, v);
@@ -149,6 +158,7 @@ namespace Redline.UI
                 if (row.IsAvailable != available)
                 {
                     row.SetAvailable(available);
+                    _availabilityChanged = true;
                 }
             });
         }
@@ -262,6 +272,21 @@ namespace Redline.UI
         {
             scroll.content.anchoredPosition = Vector2.zero;
             scroll.velocity = Vector2.zero;
+            LinkFocus();
+        }
+
+        private void LinkFocus()
+        {
+            if (!IsShown)
+            {
+                return;
+            }
+
+            _focus.Clear();
+            _focus.Add(sections.tabs);
+            _focus.AddPage(sections.Page(sections.Current));
+            _focus.Add(applyButton, revertButton, resetButton, backButton);
+            _focus.Link();
         }
 
         private void Refresh()
@@ -278,8 +303,14 @@ namespace Redline.UI
 
             RefreshBindings();
             bool dirty = Service.IsDirty;
-            applyButton.interactable = dirty;
-            revertButton.interactable = dirty;
+            if (applyButton.interactable != dirty || revertButton.interactable != dirty || _availabilityChanged)
+            {
+                applyButton.interactable = dirty;
+                revertButton.interactable = dirty;
+                _availabilityChanged = false;
+                LinkFocus();
+            }
+
             statusText.text = Context.Localization.Get(dirty ? "settings.status.dirty" : "settings.status.clean");
         }
 

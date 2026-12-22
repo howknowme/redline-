@@ -31,7 +31,7 @@ namespace Redline.UI
             private static Color Rgb(byte r, byte g, byte b) => new Color(r / 255f, g / 255f, b / 255f, 1f);
         }
 
-        public static class Space
+        public static class Spacing
         {
             public const float Unit = 8f;
             public const float Small = 16f;
@@ -43,10 +43,12 @@ namespace Redline.UI
 
         public static class Type
         {
-            public const float Logo = 164f;
+            public const float Logo = 150f;
             public const float Title = 116f;
             public const float Score = 184f;
-            public const float Menu = 66f;
+            public const float HudScore = 88f;
+            public const float HudSpeed = 92f;
+            public const float Menu = 64f;
             public const float Action = 48f;
             public const float DialogTitle = 60f;
             public const float Body = 30f;
@@ -68,7 +70,8 @@ namespace Redline.UI
             public const float Hairline = 2f;
             public const float MenuItemHeight = 96f;
             public const float MenuItemWidth = 540f;
-            public const float MenuPitch = 112f;
+            public const float PauseItemWidth = 600f;
+            public const float MenuPitch = 120f;
             public const float MenuFade = 0.48f;
             public const float GarageWidth = 653f;
             public const float RowHeight = 72f;
@@ -77,7 +80,7 @@ namespace Redline.UI
             public const float Tachometer = 320f;
         }
 
-        public static class Motion
+        public static class Timing
         {
             public const float Focus = 0.14f;
             public const float Press = 0.1f;

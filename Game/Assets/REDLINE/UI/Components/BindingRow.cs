@@ -20,6 +20,7 @@ namespace Redline.UI
         public event Action<string, string> RebindRequested;
 
         public override Selectable Focusable => keyboardButton;
+        public override Selectable[] Focusables => new Selectable[] { keyboardButton, gamepadButton };
 
         public void Configure(ILocalizationService localization, IBindingService bindings, ActionDefinition action)
         {

@@ -21,11 +21,10 @@ namespace Redline.Localization
         private bool IsEnglish => _localization.Language == "en";
         private char DecimalSeparator => IsEnglish ? '.' : ',';
 
-        /// <summary>8 420 in Russian, 8,420 in English.</summary>
+        /// <summary>8 420 in every language, the same as the running counters.</summary>
         public string Integer(long value)
         {
             string digits = Math.Abs((decimal)value).ToString("0", CultureInfo.InvariantCulture);
-            char separator = IsEnglish ? ',' : NoBreakSpace;
             var builder = new StringBuilder(digits.Length + 6);
             if (value < 0)
             {
@@ -36,7 +35,7 @@ namespace Redline.Localization
             {
                 if (i > 0 && (digits.Length - i) % 3 == 0)
                 {
-                    builder.Append(separator);
+                    builder.Append(NoBreakSpace);
                 }
 
                 builder.Append(digits[i]);

@@ -13,7 +13,10 @@ namespace Redline.UI
         [SerializeField] internal TMP_FontAsset textBold;
 
         [Header("Row prefabs")]
+        [Tooltip("Two-line row for the narrow garage panel.")]
         [SerializeField] internal SliderRow sliderRow;
+        [Tooltip("One-line row for the settings screen.")]
+        [SerializeField] internal SliderRow sliderRowWide;
         [SerializeField] internal DropdownRow dropdownRow;
         [SerializeField] internal ToggleRow toggleRow;
         [SerializeField] internal SwatchRow swatchRow;

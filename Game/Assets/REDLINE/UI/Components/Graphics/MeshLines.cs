@@ -6,6 +6,10 @@ namespace Redline.UI
     /// <summary>Antialiased line segments for procedural UI meshes.</summary>
     internal static class MeshLines
     {
+        /// <summary>Size of one screen pixel in canvas units.</summary>
+        public static float PixelSize(Canvas canvas) =>
+            canvas != null ? 1f / Mathf.Max(0.01f, canvas.rootCanvas.scaleFactor) : 1f;
+
         /// <summary>Adds a solid core with a transparent feather on both sides.</summary>
         public static void Add(VertexHelper vh, Vector2 from, Vector2 to, float thickness, float feather, Color color)
         {

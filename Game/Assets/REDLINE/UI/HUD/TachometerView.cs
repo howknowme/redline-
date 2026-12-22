@@ -38,7 +38,7 @@ namespace Redline.UI
             }
 
             float target = Mathf.Clamp(MathUtil.Finite(rpm), 0f, maxRpm);
-            _shown = Mathf.Lerp(_shown, target, 1f - Mathf.Exp(-UiTokens.Motion.NeedleRate * deltaTime));
+            _shown = Mathf.Lerp(_shown, target, 1f - Mathf.Exp(-UiTokens.Timing.NeedleRate * deltaTime));
             needle.localRotation = Quaternion.Euler(0f, 0f, AngleFor(_shown, maxRpm));
         }
 

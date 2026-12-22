@@ -33,8 +33,8 @@ namespace Redline.UI
         {
             RectTransform viewport = _scroll.viewport;
             target.GetWorldCorners(_corners);
-            float bottom = viewport.InverseTransformPoint(_corners[0]).y - UiTokens.Space.Small;
-            float top = viewport.InverseTransformPoint(_corners[1]).y + UiTokens.Space.Small;
+            float bottom = viewport.InverseTransformPoint(_corners[0]).y - UiTokens.Spacing.Small;
+            float top = viewport.InverseTransformPoint(_corners[1]).y + UiTokens.Spacing.Small;
             float shift = 0f;
             if (top > viewport.rect.yMax)
             {

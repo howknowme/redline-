@@ -157,7 +157,7 @@ namespace Redline.Tests
             Assert.That(format.Duration(83.46), Is.EqualTo("1:23,4"));
             Assert.That(format.Distance(4720f, SpeedUnit.KilometersPerHour), Is.EqualTo("4,72\u00A0км"));
             _service.SetLanguage("en");
-            Assert.That(format.Integer(24860), Is.EqualTo("24,860"));
+            Assert.That(format.Integer(24860), Is.EqualTo("24\u00A0860"));
             Assert.That(format.Distance(4720f, SpeedUnit.MilesPerHour), Is.EqualTo("2.93\u00A0mi"));
             Assert.That(format.Duration(double.NaN), Is.EqualTo("0:00.0"));
         }

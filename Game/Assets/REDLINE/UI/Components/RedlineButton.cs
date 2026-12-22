@@ -65,7 +65,7 @@ namespace Redline.UI
         public void OnSubmit(BaseEventData eventData)
         {
             _press.Snap(1f);
-            _press.To(0f, Duration(UiTokens.Motion.Press), UiTokens.Motion.PressEase);
+            _press.To(0f, Duration(UiTokens.Timing.Press), UiTokens.Timing.PressEase);
             Press();
         }
 
@@ -88,9 +88,9 @@ namespace Redline.UI
         {
             bool focused = state == SelectionState.Selected || state == SelectionState.Highlighted
                 || state == SelectionState.Pressed;
-            _focus.To(focused ? 1f : 0f, instant ? 0f : Duration(UiTokens.Motion.Focus), UiTokens.Motion.FocusEase);
-            _press.To(state == SelectionState.Pressed ? 1f : 0f, instant ? 0f : Duration(UiTokens.Motion.Press),
-                UiTokens.Motion.PressEase);
+            _focus.To(focused ? 1f : 0f, instant ? 0f : Duration(UiTokens.Timing.Focus), UiTokens.Timing.FocusEase);
+            _press.To(state == SelectionState.Pressed ? 1f : 0f, instant ? 0f : Duration(UiTokens.Timing.Press),
+                UiTokens.Timing.PressEase);
             Render();
         }
 
@@ -138,7 +138,7 @@ namespace Redline.UI
                 float visible = variant == ButtonVariant.Primary ? 1f : variant == ButtonVariant.Tab ? 0f : focus;
                 float brightness = 1f - (0.22f * _press.Value) - (variant == ButtonVariant.Primary ? 0.12f * (1f - focus) : 0f);
                 plate.SetGradient(Shade(UiTokens.Palette.RacingRed, brightness, visible * opacity),
-                    Shade(UiTokens.Palette.RedShade, brightness, 1f));
+                    Shade(UiTokens.Palette.RedShade, brightness, visible * opacity));
             }
 
             if (frame != null)
@@ -164,7 +164,7 @@ namespace Redline.UI
                 : UiTokens.Palette.WarmWhite;
             textColor.a = opacity;
             label.color = textColor;
-            float shift = variant == ButtonVariant.Menu ? UiTokens.Motion.FocusShift * focus : 0f;
+            float shift = variant == ButtonVariant.Menu ? UiTokens.Timing.FocusShift * focus : 0f;
             label.rectTransform.anchoredPosition = _labelOrigin + new Vector2(shift, -2f * _press.Value);
         }
 
