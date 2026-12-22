@@ -68,7 +68,8 @@ namespace Redline.Localization
         /// <summary>m:ss.t</summary>
         public string Duration(double seconds)
         {
-            long tenths = (long)Math.Floor(Math.Max(0d, seconds) * 10d);
+            bool valid = seconds > 0d && seconds < 1e9;
+            long tenths = valid ? (long)Math.Floor(seconds * 10d) : 0;
             long minutes = tenths / 600;
             return minutes.ToString(CultureInfo.InvariantCulture) + ":"
                 + ((tenths / 10) % 60).ToString("00", CultureInfo.InvariantCulture)

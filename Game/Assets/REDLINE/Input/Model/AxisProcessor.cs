@@ -41,7 +41,7 @@ namespace Redline.Input.Model
         public float Tick(float target, float sensitivity, float deltaTime)
         {
             target = MathUtil.Clamp(MathUtil.Finite(target), -1f, 1f);
-            bool returning = target == 0f || Math.Sign(target) != Math.Sign(Value);
+            bool returning = target == 0f || (Value != 0f && Math.Sign(target) != Math.Sign(Value));
             float rate = (returning ? ReturnPerSecond : TurnPerSecond) * Math.Max(0.01f, sensitivity);
             float delta = MathUtil.Clamp(target - Value, -rate * deltaTime, rate * deltaTime);
             Value += delta;

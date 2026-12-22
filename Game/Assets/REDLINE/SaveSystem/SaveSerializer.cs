@@ -58,7 +58,8 @@ namespace Redline.SaveSystem
             {
                 ["version"] = _currentVersion,
                 ["savedAtUtc"] = utcNow.ToString("O"),
-                ["checksum"] = Checksum(data),
+                // Hash what a reader will see: float text may change once after parsing into double.
+                ["checksum"] = Checksum(Parse(data.ToString(Formatting.None))),
                 ["data"] = data,
             };
             return envelope.ToString(Formatting.Indented);
@@ -70,10 +71,7 @@ namespace Redline.SaveSystem
             JObject envelope;
             try
             {
-                using (var reader = new JsonTextReader(new System.IO.StringReader(json)) { DateParseHandling = DateParseHandling.None })
-                {
-                    envelope = JObject.Load(reader);
-                }
+                envelope = Parse(json);
             }
             catch (JsonException exception)
             {
@@ -104,6 +102,14 @@ namespace Redline.SaveSystem
 
             SaveDocument? document = data.ToObject<SaveDocument>(JsonSerializer.Create(JsonSettings));
             return document ?? throw new SaveFormatException("Save payload is empty.");
+        }
+
+        private static JObject Parse(string json)
+        {
+            using (var reader = new JsonTextReader(new System.IO.StringReader(json)) { DateParseHandling = DateParseHandling.None })
+            {
+                return JObject.Load(reader);
+            }
         }
 
         private static string Checksum(JObject data)
