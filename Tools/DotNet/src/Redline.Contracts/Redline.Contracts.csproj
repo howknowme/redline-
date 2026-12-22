@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="$(RedlineAssets)/Contracts/**/*.cs" />
+    <ProjectReference Include="../Redline.Data/Redline.Data.csproj" />
+  </ItemGroup>
+</Project>

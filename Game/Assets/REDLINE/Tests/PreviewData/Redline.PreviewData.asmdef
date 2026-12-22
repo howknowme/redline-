@@ -1,0 +1,22 @@
+{
+  "name": "Redline.PreviewData",
+  "rootNamespace": "Redline.PreviewData",
+  "references": [
+    "Redline.Data",
+    "Redline.Contracts",
+    "Redline.Core",
+    "Redline.App",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_EDITOR || REDLINE_PREVIEW"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
