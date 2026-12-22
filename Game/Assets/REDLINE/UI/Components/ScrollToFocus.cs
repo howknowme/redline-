@@ -23,7 +23,9 @@ namespace Redline.UI
             }
 
             _last = selected;
-            if (selected != null && selected.transform.IsChildOf(_scroll.content))
+            // The items of an open dropdown belong to its own list, not to the page behind it.
+            if (selected != null && selected.transform.IsChildOf(_scroll.content)
+                && selected.transform.GetComponentInParent<ScrollRect>() == _scroll)
             {
                 Reveal((RectTransform)selected.transform);
             }

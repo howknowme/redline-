@@ -12,6 +12,8 @@ namespace HeadlessPreview
     /// <summary>Draws the open scene: the project's own meshes with vertex colors, and text with the real fonts.</summary>
     internal static class CanvasPainter
     {
+        private static readonly List<(Transform Target, float Alpha)> Popups = new List<(Transform, float)>();
+
         public static void Save(string path)
         {
             using var surface = SKSurface.Create(new SKImageInfo(Screen.width, Screen.height));
@@ -27,6 +29,14 @@ namespace HeadlessPreview
                 {
                     Draw(canvas, root.transform, 1f);
                 }
+            }
+
+            // Canvases with their own sorting are drawn above everything and are not cut by parent masks.
+            (Transform Target, float Alpha)[] popups = Popups.ToArray();
+            Popups.Clear();
+            foreach ((Transform target, float alpha) in popups)
+            {
+                Draw(canvas, target, alpha, true);
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -103,11 +113,17 @@ namespace HeadlessPreview
             return true;
         }
 
-        private static void Draw(SKCanvas canvas, Transform target, float alpha)
+        private static void Draw(SKCanvas canvas, Transform target, float alpha, bool popup = false)
         {
             Canvas own = target.GetComponent<Canvas>();
             if (!target.gameObject.activeSelf || (own != null && !own.enabled))
             {
+                return;
+            }
+
+            if (own != null && own.overrideSorting && !popup)
+            {
+                Popups.Add((target, alpha));
                 return;
             }
 
@@ -155,11 +171,14 @@ namespace HeadlessPreview
 
             Pose pose = Pose.Of(graphic.transform);
             SKPoint[] points = mesh.Positions.Select(p => pose.Apply(p)).Select(p => new SKPoint(p.x, p.y)).ToArray();
-            SKColor[] colors = mesh.Colors.Select(c => new SKColor(c.r, c.g, c.b, (byte)(c.a * alpha))).ToArray();
+            SKColor[] colors = mesh.Colors.Select(c => Multiply(c, graphic.Tint, alpha)).ToArray();
             using SKVertices vertices = SKVertices.CreateCopy(SKVertexMode.Triangles, points, null, colors, mesh.Indices.ToArray());
             using var paint = new SKPaint { IsAntialias = false };
             canvas.DrawVertices(vertices, SKBlendMode.Dst, paint);
         }
+
+        private static SKColor Multiply(Color32 color, Color tint, float alpha) => new SKColor(
+            (byte)(color.r * tint.r), (byte)(color.g * tint.g), (byte)(color.b * tint.b), (byte)(color.a * tint.a * alpha));
 
         private static void DrawText(SKCanvas canvas, TMP_Text text, float alpha)
         {

@@ -28,6 +28,17 @@ namespace Redline.Editor
         [MenuItem("REDLINE/Validate Project", priority = 1)]
         public static void ValidateFromMenu() => Validate();
 
+        /// <summary>Entry for Tools/ValidateProject.ps1. Exit code 0 means PASS.</summary>
+        public static void ValidateBatch()
+        {
+            if (File.Exists(RedlinePaths.MainScene))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(RedlinePaths.MainScene);
+            }
+
+            EditorApplication.Exit(Validate() == 0 ? 0 : 1);
+        }
+
         /// <returns>Number of problems.</returns>
         public static int Validate()
         {

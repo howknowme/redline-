@@ -242,6 +242,7 @@ namespace Redline.Editor.Building
                 s.movementType = ScrollRect.MovementType.Clamped;
                 s.scrollSensitivity = 48f;
             });
+            Nodes.Component<ScrollToFocus>(template);
             template.gameObject.SetActive(false);
             return template;
         }

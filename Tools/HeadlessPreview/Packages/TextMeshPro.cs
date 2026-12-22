@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Events;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
@@ -168,7 +169,7 @@ namespace TMPro
         public int layoutPriority => 0;
     }
 
-    public class TMP_Dropdown : Selectable
+    public class TMP_Dropdown : Selectable, ISubmitHandler, ICancelHandler
     {
         [Serializable]
         public class OptionData
@@ -191,7 +192,9 @@ namespace TMPro
         public Image captionImage { get; set; }
         public DropdownEvent onValueChanged { get; set; } = new DropdownEvent();
         public float alphaFadeSpeed { get; set; } = 0.15f;
-        public bool IsExpanded => false;
+        public bool IsExpanded => _list != null;
+
+        [NonSerialized] private GameObject _list;
 
         public List<OptionData> options
         {
@@ -247,8 +250,96 @@ namespace TMPro
             RefreshShownValue();
         }
 
-        public void Hide() { }
-        public void Show() { }
+        public void OnSubmit(BaseEventData eventData) => Show();
+        public void OnCancel(BaseEventData eventData) => Hide();
+
+        public void Hide()
+        {
+            if (_list != null)
+            {
+                DestroyImmediate(_list);
+                _list = null;
+                Select();
+            }
+        }
+
+        /// <summary>Copies the template the way TextMeshPro does: one item per option, own sorting, flip near the edge.</summary>
+        public void Show()
+        {
+            if (_list != null)
+            {
+                return;
+            }
+
+            _list = Instantiate(template.gameObject, template.parent);
+            _list.name = "Dropdown List";
+            Canvas popup = _list.AddComponent<Canvas>();
+            popup.overrideSorting = true;
+            popup.sortingOrder = 30000;
+            _list.SetActive(true);
+
+            Toggle sample = _list.GetComponentInChildren<Toggle>(true);
+            var sampleRect = (RectTransform)sample.transform;
+            var content = (RectTransform)sampleRect.parent;
+            float height = sampleRect.rect.height;
+            string itemPath = itemText.name;
+            var toggles = new List<Toggle>();
+            for (int i = 0; i < _options.Count; i++)
+            {
+                int index = i;
+                GameObject item = Instantiate(sample.gameObject, content);
+                item.name = "Item " + i;
+                var rect = (RectTransform)item.transform;
+                rect.anchorMin = new Vector2(rect.anchorMin.x, 0f);
+                rect.anchorMax = new Vector2(rect.anchorMax.x, 0f);
+                rect.anchoredPosition = new Vector2(0f, (height * (_options.Count - 1 - i)) + (height * rect.pivot.y));
+                foreach (TMP_Text text in item.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    text.text = text.name == itemPath ? _options[i].text : text.text;
+                }
+
+                Toggle toggle = item.GetComponent<Toggle>();
+                toggle.SetIsOnWithoutNotify(i == _value);
+                toggle.graphic.Tint = new Color(1f, 1f, 1f, i == _value ? 1f : 0f);
+                toggle.onValueChanged.AddListener(_ =>
+                {
+                    value = index;
+                    Hide();
+                });
+                toggles.Add(toggle);
+            }
+
+            sample.gameObject.SetActive(false);
+            content.sizeDelta = new Vector2(content.sizeDelta.x, height * _options.Count);
+            var list = (RectTransform)_list.transform;
+            float extra = list.rect.height - content.rect.height;
+            if (extra > 0f)
+            {
+                list.sizeDelta = new Vector2(list.sizeDelta.x, list.sizeDelta.y - extra);
+            }
+
+            for (int i = 0; i < toggles.Count; i++)
+            {
+                toggles[i].navigation = new Navigation
+                {
+                    mode = Navigation.Mode.Explicit,
+                    selectOnUp = i > 0 ? toggles[i - 1] : null,
+                    selectOnDown = i + 1 < toggles.Count ? toggles[i + 1] : null,
+                };
+            }
+
+            var corners = new Vector3[4];
+            list.GetWorldCorners(corners);
+            if (corners[0].y < 0f)
+            {
+                list.anchorMin = new Vector2(list.anchorMin.x, 1f - list.anchorMin.y);
+                list.anchorMax = new Vector2(list.anchorMax.x, 1f - list.anchorMax.y);
+                list.pivot = new Vector2(list.pivot.x, 1f - list.pivot.y);
+                list.anchoredPosition = new Vector2(list.anchoredPosition.x, -list.anchoredPosition.y);
+            }
+
+            toggles[Mathf.Clamp(_value, 0, toggles.Count - 1)].Select();
+        }
     }
 
     public class TMP_InputField : Selectable

@@ -14,6 +14,7 @@ namespace UnityEngine.EventSystems
     public interface IPointerExitHandler : IEventSystemHandler { void OnPointerExit(PointerEventData eventData); }
 
     public interface ISubmitHandler : IEventSystemHandler { void OnSubmit(BaseEventData eventData); }
+    public interface ICancelHandler : IEventSystemHandler { void OnCancel(BaseEventData eventData); }
 
     public interface ISelectHandler : IEventSystemHandler { void OnSelect(BaseEventData eventData); }
 

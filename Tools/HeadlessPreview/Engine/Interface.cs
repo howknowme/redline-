@@ -40,6 +40,8 @@ namespace UnityEngine
         }
 
         public bool isRootCanvas => rootCanvas == this;
+        public bool overrideSorting { get; set; }
+        public int sortingOrder { get; set; }
     }
 
     public class CanvasGroup : Behaviour
@@ -99,6 +101,9 @@ namespace UnityEngine.UI
     [DisallowMultipleComponent, RequireComponent(typeof(RectTransform))]
     public abstract class Graphic : UIBehaviour
     {
+        /// <summary>Color of the canvas renderer, multiplied with the vertex colors.</summary>
+        internal Color Tint { get; set; } = Color.white;
+
         public virtual Color color { get; set; } = Color.white;
         public virtual bool raycastTarget { get; set; } = true;
         public RectTransform rectTransform => (RectTransform)transform;
@@ -233,7 +238,16 @@ namespace UnityEngine.UI
             }
         }
 
-        protected virtual void DoStateTransition(SelectionState state, bool instant) { }
+        protected virtual void DoStateTransition(SelectionState state, bool instant)
+        {
+            if (transition == Transition.ColorTint && targetGraphic != null && World.IsPlaying)
+            {
+                targetGraphic.Tint = state == SelectionState.Selected ? colors.selectedColor
+                    : state == SelectionState.Highlighted ? colors.highlightedColor
+                    : state == SelectionState.Pressed ? colors.pressedColor
+                    : state == SelectionState.Disabled ? colors.disabledColor : colors.normalColor;
+            }
+        }
 
         public virtual void OnSelect(BaseEventData eventData)
         {

@@ -147,6 +147,31 @@ namespace HeadlessPreview
             SettingsScreen settings = router.settings;
             Step(0.2f);
 
+            DropdownRow[] dropdowns = settings.GetComponentsInChildren<DropdownRow>().Where(r => r.IsAvailable).ToArray();
+            foreach (DropdownRow option in new[] { dropdowns[0], dropdowns[dropdowns.Length - 1] })
+            {
+                TMPro.TMP_Dropdown list = option.dropdown;
+                list.Select();
+                Step(0.3f);
+                CanvasPainter.Save(Path.Combine(_output, "game_focus_" + option.name + ".png"));
+                list.OnSubmit(new BaseEventData(EventSystem.current));
+                for (int i = 1; i < list.options.Count; i++)
+                {
+                    Selectable item = EventSystem.current.currentSelectedGameObject.GetComponent<Selectable>();
+                    item.OnMove(new AxisEventData(EventSystem.current) { moveDir = MoveDirection.Down });
+                }
+
+                Step(0.3f);
+                Check(list.IsExpanded, "the list of " + option.name + " did not open");
+                CheckInsideList(list);
+                Save("game_list_" + option.name);
+                Press(ActionMaps.UI, ActionIds.Cancel);
+                Check(_app.States.Current == GameState.Settings, "closing a list also left the settings");
+                list.OnCancel(new BaseEventData(EventSystem.current));
+                Step(0.2f);
+                Check(EventSystem.current.currentSelectedGameObject == list.gameObject, "focus did not return to " + option.name);
+            }
+
             // An unconfirmed resolution returns after 15 seconds.
             DropdownRow resolution = settings.GetComponentsInChildren<DropdownRow>(true)[0];
             int before = resolution.Index;
@@ -216,6 +241,20 @@ namespace HeadlessPreview
             CollectErrors("restart");
             World.Stop();
             Console.WriteLine("Interaction: display rollback, language, key exchange, tuning and restart checked.");
+        }
+
+        /// <summary>The last item was chosen with the keyboard, so the list must have scrolled to it.</summary>
+        private static void CheckInsideList(TMPro.TMP_Dropdown dropdown)
+        {
+            GameObject item = EventSystem.current.currentSelectedGameObject;
+            var mask = item.transform.GetComponentInParent<RectMask2D>();
+            var outer = new Vector3[4];
+            var inner = new Vector3[4];
+            ((RectTransform)mask.transform).GetWorldCorners(outer);
+            ((RectTransform)item.transform).GetWorldCorners(inner);
+            Check(mask.transform.IsChildOf(dropdown.transform) && inner[0].y >= outer[0].y - 1f && inner[1].y <= outer[1].y + 1f,
+                "the chosen item of " + dropdown.name + " is hidden");
+            Check(outer[0].y >= 0f && outer[1].y <= Screen.height, "the list of " + dropdown.name + " crosses the screen edge");
         }
 
         private static void CheckReachableInDialog()
