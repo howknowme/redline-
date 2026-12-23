@@ -13,18 +13,18 @@
 | Меню, гараж, настройки, HUD, пауза, результаты, загрузка, рекорды, уведомления | Да | PASS в приближении `Tools/HeadlessPreview`. Unity: BLOCKED |
 | `REDLINE > Setup Project`, `Validate Project` | Да | PASS в приближении: повторный запуск создаёт 0 объектов, ручная правка сохраняется. Unity: BLOCKED |
 | PlayMode-тесты | Написаны | NOT TESTED |
-| `Tools/*.ps1` | Да | Запускаются в PowerShell 7 на Linux. Windows, winget и `-RunUnity`: NOT TESTED |
+| `Tools/*.ps1` | Да | PASS: проверка окружения и проекта на Windows 11. Исправленные после этого поиск Python, Unity Hub и правок ветки 6000.3: PASS в PowerShell 7 на Linux, на Windows NOT TESTED. winget и `-RunUnity`: NOT TESTED |
 | CI `.github/workflows/logic-tests.yml` | Да | PASS: тесты логики на Windows, интерфейс на Linux |
 | Профиль, статистика, история, 11 достижений | Да | PASS |
 | Повторы: запись, файл, перемотка, призрак, разрыв тандема | Да, без экрана просмотра | PASS: логика и запись на тестовых данных. С автомобилем: NOT TESTED |
 | Руль, педали, ручник, H-КПП: профили, калибровка | Да | PASS: код с виртуальным рулём. **Реальные устройства: NOT TESTED** |
 | Звук: слои двигателя, турбина, шины, ветер, микшер | Код да, записей нет | PASS: расчёт слоёв. Воспроизведение: NOT TESTED |
-| `START_REDLINE.ps1` | Да | Запущен в PowerShell 7 на Linux с `-NoOpen`. Windows и открытие Unity: NOT TESTED |
+| `START_REDLINE.ps1` | Да | PASS: запуск на Windows 11 с `-NoOpen` 2026-12-23. Чтение `.claude.json` в PowerShell 5.1 исправлено, на Windows NOT TESTED. Открытие Unity: NOT TESTED |
 
 BLOCKED: для запуска Unity Editor нужна лицензия, в облаке её нет. Проект **не открывался в Unity**.
 
 ## Как получены результаты
-- `dotnet test Tools/DotNet/Redline.sln`: 158 тестов.
+- `dotnet test Tools/DotNet/Redline.sln`: 158 тестов, PASS также на ПК владельца (Windows 11, .NET SDK 11).
 - `dotnet run --project Tools/HeadlessPreview -- out`: 4 разрешения × RU/EN. Проверяются ошибки, переполнение текста, выход за экран, доступность каждого элемента с клавиатуры, списки, откат экрана, обмен клавиш, сохранение после перезапуска, загрузка, рекорды, запись повтора и призрак, калибровка виртуального руля.
 - Весь код, включая Editor и PlayMode-тесты, собран компилятором .NET с настоящими библиотеками Unity 6000.3.10f1, URP 17.3.0, uGUI 2.0.0, Test Framework 1.6.0 и Input System 1.14.2. Каждая asmdef собрана отдельно, со своими ссылками: 0 ошибок. Вариант без `UNITY_EDITOR` (как в сборке игры): 0 ошибок.
 - Это проверка типов и API. Импорт ассетов, сериализация сцен и отрисовка проверяются только в самом редакторе.

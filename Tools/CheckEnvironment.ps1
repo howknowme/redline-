@@ -17,14 +17,14 @@ function Add-Result([string]$Name, [string]$Status, [string]$Detail) {
 }
 
 function Get-ToolVersion([string]$Command, [string[]]$Arguments) {
-    $tool = Get-Command $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    # Ярлык Microsoft Store открывает магазин и не является установленным Python.
-    if (-not $tool -or $tool.Source -like '*\WindowsApps\python*') { return $null }
-    try {
-        $text = (& $tool.Source @Arguments 2>&1 | Select-Object -First 1 | Out-String).Trim()
-        if ($text -match '\d+(\.\d+)+') { return [version]$Matches[0] }
+    # Ярлык python из Microsoft Store может стоять в PATH раньше настоящего и версию не печатает, поэтому проверяются все.
+    foreach ($tool in @(Get-Command $Command -All -CommandType Application -ErrorAction SilentlyContinue)) {
+        try {
+            $text = (& $tool.Source @Arguments 2>&1 | Select-Object -First 1 | Out-String).Trim()
+            if ($text -match '\d+(\.\d+)+') { return [version]$Matches[0] }
+        }
+        catch { Write-Verbose "$Command : $_" }
     }
-    catch { Write-Verbose "$Command : $_" }
     return $null
 }
 
@@ -44,7 +44,8 @@ else { Add-Result 'Windows 10/11 x64' 'НЕТ' "Обнаружено: $([Environ
 
 if ($isWindowsPc) {
     $memory = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
-    Add-Result 'Память' $(if ($memory -ge 16) { 'OK' } else { 'МАЛО' }) "$memory ГБ, рекомендуется от 16"
+    # 16 ГБ за вычетом памяти встроенной видеокарты Windows показывает как 15.
+    Add-Result 'Память' $(if ($memory -ge 15) { 'OK' } else { 'МАЛО' }) "$memory ГБ, рекомендуется от 16"
     $gpu = (Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join ', '
     Add-Result 'Видеокарта' 'СВЕДЕНИЯ' $gpu
 }
@@ -54,15 +55,16 @@ $free = [math]::Floor($drive.AvailableFreeSpace / 1GB)
 Add-Result 'Место на диске' $(if ($free -ge $RequiredFreeGb) { 'OK' } else { 'МАЛО' }) "$($drive.Name) свободно $free ГБ, нужно $RequiredFreeGb"
 
 # Unity
-$hub = if ($env:ProgramFiles) { Join-Path $env:ProgramFiles 'Unity Hub\Unity Hub.exe' } else { '' }
-if ($hub -and (Test-Path -LiteralPath $hub)) { Add-Result 'Unity Hub' 'OK' (Get-Item -LiteralPath $hub).VersionInfo.ProductVersion }
+$hub = Find-UnityHub
+if ($hub) { Add-Result 'Unity Hub' 'OK' $hub }
+elseif (Find-ProjectUnity $projectRoot) { Add-Result 'Unity Hub' 'СВЕДЕНИЯ' 'Не найден, но подходящий Unity Editor есть. Hub нужен для входа и лицензии' }
 else { Add-Result 'Unity Hub' 'НЕТ' 'https://unity.com/download' }
 
 $wanted = Get-ProjectUnityVersion $projectRoot
 $editors = @(Get-UnityEditors | Select-Object -ExpandProperty Name)
 $branch = ($wanted -split '\.')[0..1] -join '.'
 if ($editors -contains $wanted) { Add-Result 'Unity Editor' 'OK' $wanted }
-elseif ($editors | Where-Object { $_.StartsWith("$branch.") }) { Add-Result 'Unity Editor' 'OK' "$($editors -join ', '). Проект создан для $wanted, Unity предложит сменить версию" }
+elseif (Find-ProjectUnity $projectRoot) { Add-Result 'Unity Editor' 'OK' "$($editors -join ', '). Проект создан для $wanted, Unity предложит обновить его внутри ветки $branch" }
 elseif ($editors) { Add-Result 'Unity Editor' 'НЕТ' "Есть $($editors -join ', '), нужна $wanted (ветка $branch LTS)" }
 else { Add-Result 'Unity Editor' 'НЕТ' "Нужна $wanted. Unity Hub > Installs > Install Editor" }
 

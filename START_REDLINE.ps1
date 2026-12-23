@@ -49,17 +49,16 @@ function Invoke-Check([string]$Title, [string]$Script, [hashtable]$Parameters = 
     }
 }
 
+. (Join-Path $tools 'RedlineTools.ps1')
+
 # Только имена серверов: в настройках MCP могут лежать ключи, поэтому содержимое не выводится.
-function Get-McpServerNames {
+function Get-AllMcpServerNames {
     $files = @((Join-Path $projectRoot '.mcp.json'), (Join-Path $HOME '.claude.json'))
     if ($env:APPDATA) { $files += Join-Path $env:APPDATA 'Claude\claude_desktop_config.json' }
     foreach ($file in $files) {
         if (-not (Test-Path -LiteralPath $file)) { continue }
-        try {
-            $config = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
-            if ($config.PSObject.Properties['mcpServers']) { $config.mcpServers.PSObject.Properties.Name }
-        }
-        catch { Write-Line "Не удалось прочитать $(Split-Path -Leaf $file)" }
+        try { Get-McpServerNames $file $projectRoot }
+        catch { Write-Host "Не удалось прочитать $(Split-Path -Leaf $file)" }
     }
 }
 
@@ -68,7 +67,7 @@ Write-Line "REDLINE - DRIFT CULTURE. $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
 Invoke-Check 'Программы' 'CheckEnvironment.ps1'
 
 Write-Section 'MCP'
-$servers = @(Get-McpServerNames | Sort-Object -Unique)
+$servers = @(Get-AllMcpServerNames | Sort-Object -Unique)
 foreach ($name in 'Unity', 'Blender') {
     $found = @($servers | Where-Object { $_ -like "*$name*" })
     if ($found.Count -gt 0) { Write-Line "$name MCP: есть в настройках ($($found -join ', ')). Соединение не проверялось." }
@@ -80,11 +79,10 @@ if ($RunUnityTests) { $parameters.RunUnity = $true }
 Invoke-Check 'Проект и тесты' 'ValidateProject.ps1' $parameters
 
 Write-Section 'Unity'
-. (Join-Path $tools 'RedlineTools.ps1')
 $unity = Find-ProjectUnity $projectRoot
 $wanted = Get-ProjectUnityVersion $projectRoot
 if (-not $unity) {
-    Write-Line "Unity $wanted не найдена. Установите её через Unity Hub > Installs."
+    Write-Line "Unity $wanted или новее в той же ветке LTS не найдена. Установите её через Unity Hub > Installs."
     $problems.Add("Unity $wanted не найдена")
 }
 elseif ($NoOpen) { Write-Line "Найдена: $unity" }
