@@ -31,6 +31,7 @@ Data → Contracts → Core → Localization, Settings, Scoring, Garage, SaveSys
 `%USERPROFILE%\AppData\LocalLow\<company>\<product>\Save\save.json`. Запись: `save.tmp` → замена → прежний файл в `save.bak`. Контрольная сумма выявляет повреждение, тогда берётся backup, а испорченный файл остаётся с суффиксом `.corrupt`. Новый формат: увеличить `SaveDocument.CurrentVersion` и добавить `ISaveMigration` в `AppRoot.CreateSaveService`.
 
 ## Решения
+- Анимации интерфейса лежат в `Core/Motion`, а не в `UI/Animations`: так их проверяют тесты без Unity. Значки (галочка, стрелка) рисуются кодом, поэтому `UI/Icons` пока пуста.
 - uGUI + TextMesh Pro, а не UI Toolkit: скошенные плашки, дуги и линии строятся своими `Graphic` без текстур и чётки в 4K.
 - Ввод создаётся кодом из `ActionCatalog`, поэтому список действий, конфликты и подписи берутся из одного места.
 - Локализация своя (JSON), чтобы проверять её без Unity. Файлы: `Localization/Tables/{ru,en}.json`.

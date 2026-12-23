@@ -2,7 +2,7 @@
 
 ## 1. Первый запуск на ПК (владелец + Claude на ПК)
 1. `powershell -ExecutionPolicy RemoteSigned -File Tools\CheckEnvironment.ps1`. Если чего-то нет: `Tools\SetupDependencies.ps1` покажет план, с `-Install` спросит перед каждой установкой.
-2. Unity Hub > Add project from disk > папка `Game`. Версия `6000.3.11f1` или новее в ветке 6000.3 LTS.
+2. Unity Hub > Add project from disk > папка `Game`. Версия `6000.3.10f1` или новее в ветке 6000.3 LTS.
 3. На вопрос о смене обработки ввода ответить Yes, редактор перезапустится.
 4. `REDLINE > Setup Project`. Меню само импортирует ресурсы TextMesh Pro, создаст настройки URP, шрифты, префабы и две сцены.
 5. `REDLINE > Validate Project`. Ожидается `Validation PASS`.

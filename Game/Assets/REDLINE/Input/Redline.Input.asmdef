@@ -6,6 +6,7 @@
     "Redline.Contracts",
     "Redline.Core",
     "Redline.Input.Model",
+    "UnityEngine.UI",
     "Unity.InputSystem"
   ],
   "includePlatforms": [],
