@@ -15,7 +15,8 @@
 ## Карта
 | Путь | Что |
 |---|---|
-| `Game/Assets/REDLINE/{Data,Contracts,Core,Settings,SaveSystem,Scoring,Garage,Localization,Input/Model}` | Чистый C#, без UnityEngine |
+| `START_REDLINE.ps1` | Проверка ПК и проекта, запуск Unity. Подробно: `Documentation/LOCAL_HANDOFF.md` |
+| `Game/Assets/REDLINE/{Data,Contracts,Core,Settings,SaveSystem,Scoring,Garage,Localization,Input/Model,Replay,Progress,Audio/Model}` | Чистый C#, без UnityEngine |
 | `Game/Assets/REDLINE/{UI,Input,Audio,App}` | Код Unity. `App/AppRoot.cs` — composition root |
 | `Game/Assets/REDLINE/Editor` | `REDLINE > Setup Project`, `REDLINE > Validate Project` |
 | `Tools/DotNet` | Тесты логики без Unity |
@@ -38,8 +39,14 @@ dotnet run --project Tools/HeadlessPreview -- out
 | Экран меню | `premium-racing-ui`, `design-system` |
 | HUD | `automotive-hud` |
 | Анимация | `ui-motion-design` |
+| Готовый экран: доводка, уведомления, загрузка | `racing-ui-polish` |
+| Руль, педали, ручник, КПП | `input-device-engineer` |
+| Повторы, призрак | `replay-system-engineer` |
+| Звук | `game-audio-architecture` |
 | Сохранения / ввод / язык | `game-save-system` / `game-input-system` / `game-localization` |
 | Тесты / ошибка | `game-testing` / `autonomous-debugging` |
+| Unity Editor на ПК | `unity-integration-testing` |
+| Перед коммитом / конец этапа | `automated-code-review` / `project-handoff` |
 | Кадр, GC, Canvas | `performance-engineering` |
 | Сверка с макетом | `visual-quality-review` |
 | Коммит, push, CI | `github-workflow` |

@@ -39,6 +39,8 @@ public sealed class CarInstaller : MonoBehaviour
 `IVehicleController`:
 - `SetControls` приходит каждый кадр `Update` в заезде. Сохраняйте значения и применяйте в `FixedUpdate`. Педали 0..1, руль -1..1, кривая и мёртвые зоны уже учтены.
 - `RequestShift(+1/-1)`, `ToggleHeadlights`, `Recover` приходят по нажатию.
+- `SelectGear(n)` приходит от H-КПП: -1, 0, 1..7. Несуществующую передачу игнорируйте.
+- `Handbrake` - 0..1: аналоговый рычаг или кнопка.
 - `ResetToStart` вызывается при старте и повторе. Обнулите скорость, обороты, следы.
 - `SetFrozen(true)` приходит в паузе и после финиша. `timeScale` в это время тоже 0.
 
@@ -88,13 +90,22 @@ public sealed class CarInstaller : MonoBehaviour
 - `NameKey` - новый ключ в `ru.json` и `en.json`.
 - `LengthMeters` - длина сплайна. `Outline` - 60-200 точек сплайна в проекции сверху, первая точка - старт.
 
+`IRunLoader`, регистрация `RegisterLoader`, необязателен. `Begin` начинает асинхронную загрузку сцены, `Progress` - её настоящий прогресс. До `State = Ready` зарегистрируйте автомобиль и трассу. Если всё уже загружено, верните `Ready` сразу: экран загрузки не появится.
+
 ## 6. Звуки и эффекты
-1. Создать `AudioMixer` с группами Engine, Tyres, Environment, Music и открытыми параметрами `EngineVolume`, `TyresVolume`, `EnvironmentVolume`, `MusicVolume`.
-2. Назначить его в `AppRoot.mixer`.
-3. Включить настройки: `root.Systems.SetFeature(FeatureId.EngineAudio, true)`, так же `TyreAudio`, `EnvironmentAudio`, `Music`.
+1. `Create > REDLINE > Vehicle Sound Bank`, назначить записи и обороты каждой записи двигателя. Назначить в `AppRoot.vehicleSounds`. Настройки громкости включатся сами.
+2. Микшер необязателен. Группы `Engine`, `Tyres`, `Environment`, `Music`, `Interface`; у каждой открыть громкость (Expose) под именем `EngineVolume`, `TyresVolume`, `EnvironmentVolume`, `MusicVolume`, `InterfaceVolume`. Назначить в `AppRoot.mixer`. Полноту проверяет `Validate Project`.
+3. Музыка: источник в группе `Music`, затем `SetFeature(FeatureId.Music, true)`.
 4. Дым и размытие: реагировать на `Settings.Applied`, затем `SetFeature(FeatureId.Smoke, true)`, `SetFeature(FeatureId.MotionBlur, true)`.
 
-Звук двигателя питается от `IVehicleTelemetry.Rpm` и педали газа.
+## 7. Руль, педали, КПП
+Код готов: `Настройки > Управление > Руль и педали`. Игрок калибрует оси и назначает кнопки, физика получает обычные `VehicleControls`. На устройстве не проверялось. Силовая отдача требует отдельного SDK производителя.
 
-## 7. Руль
-Схема `Wheel` и расчёт угла `AxisProcessor.Wheel` готовы. Осталось добавить привязки осей в `ActionCatalog` для конкретной модели, проверить на устройстве и включить `SetFeature(FeatureId.SteeringWheel, true)`. Силовая отдача требует отдельного SDK производителя.
+## 8. Повтор и призрак
+```csharp
+root.Systems.RegisterReplay(source, ghost);   // IReplaySource, IReplayTarget или null
+```
+- `Capture` - поза, скорость, обороты и органы управления после `FixedUpdate`; берите интерполированное положение, которое видит игрок.
+- Призрак - копия модели без `Rigidbody` и коллайдеров: `Apply` ставит позу, руль и колёса.
+- Просмотр: `new ReplayPlayer(root.Replay.Last)`, каждый кадр `Tick(dt)` и `target.Apply(player.Current)`.
+- Тандем: `root.Replay.Gap` и `GhostLeadSeconds`.
