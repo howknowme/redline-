@@ -35,6 +35,12 @@ namespace Redline.UI
             ApplySettings(Context.Settings.Active);
         }
 
+        protected override void OnShown()
+        {
+            tachometer.ResetMotion();
+            dash.ResetMotion();
+        }
+
         private void OnDestroy()
         {
             if (Context == null)
@@ -60,7 +66,7 @@ namespace Redline.UI
             if (vehicle.IsAvailable)
             {
                 tachometer.Render(vehicle.Rpm, vehicle.RedlineRpm, vehicle.MaxRpm, deltaTime);
-                dash.Render(vehicle);
+                dash.Render(vehicle, deltaTime);
             }
 
             IDriftTelemetry drift = Context.Systems.Drift;

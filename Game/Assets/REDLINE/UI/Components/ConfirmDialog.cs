@@ -1,5 +1,6 @@
 using System;
 using Redline.Contracts;
+using Redline.Core.Motion;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -35,6 +36,8 @@ namespace Redline.UI
         [SerializeField] internal LocalizedText cancelLabel;
 
         private readonly FocusGrid _focus = new FocusGrid();
+        private FloatTween _visibility = new FloatTween(0f);
+        private UiTheme _theme;
         private Canvas _canvas;
         private CanvasGroup _group;
         private DialogRequest _request;
@@ -43,8 +46,9 @@ namespace Redline.UI
 
         public bool IsOpen => _request != null;
 
-        public void Initialize(ILocalizationService localization)
+        public void Initialize(ILocalizationService localization, UiTheme theme)
         {
+            _theme = theme;
             _canvas = GetComponent<Canvas>();
             _group = GetComponent<CanvasGroup>();
             title.Bind(localization);
@@ -52,6 +56,7 @@ namespace Redline.UI
             cancelLabel.Bind(localization);
             confirmButton.Clicked += () => Close(true);
             cancelButton.Clicked += () => Close(false);
+            _canvas.enabled = false;
             SetVisible(false);
         }
 
@@ -103,6 +108,12 @@ namespace Redline.UI
 
         private void Update()
         {
+            if (_visibility.IsRunning)
+            {
+                _visibility.Tick(Time.unscaledDeltaTime);
+                Render();
+            }
+
             if (_request?.Countdown == null)
             {
                 return;
@@ -141,9 +152,17 @@ namespace Redline.UI
 
         private void SetVisible(bool visible)
         {
-            _canvas.enabled = visible;
+            // The answer counts at once; only the picture fades.
             _group.interactable = visible;
             _group.blocksRaycasts = visible;
+            _visibility.To(visible ? 1f : 0f, _theme.Duration(UiTokens.Timing.Dialog), UiTokens.Timing.ScreenEase);
+            Render();
+        }
+
+        private void Render()
+        {
+            _group.alpha = _visibility.Value;
+            _canvas.enabled = IsOpen || _visibility.Value > 0f;
         }
     }
 }

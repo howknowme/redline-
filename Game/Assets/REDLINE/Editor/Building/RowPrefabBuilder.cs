@@ -28,6 +28,7 @@ namespace Redline.Editor.Building
             Nodes.Wire(ref theme.toggleRow, Prefab("ToggleRow", Size.RowHeight, BuildToggle));
             Nodes.Wire(ref theme.swatchRow, Prefab("SwatchRow", 136f, BuildSwatches));
             Nodes.Wire(ref theme.bindingRow, Prefab("BindingRow", Size.RowHeight, BuildBinding));
+            Nodes.Wire(ref theme.valueRow, Prefab("ValueRow", Size.RowHeight, BuildValue));
             EditorUtility.SetDirty(theme);
         }
 
@@ -327,6 +328,47 @@ namespace Redline.Editor.Building
             Nodes.Wire(ref row.keyboardButton, keyboard);
             Nodes.Wire(ref row.gamepadButton, gamepad);
             return row;
+        }
+
+        private ValueRow BuildValue(RectTransform root)
+        {
+            ValueRow row = Nodes.Component<ValueRow>(root);
+            BuildCommon(row, root, 0.46f, true);
+            RectTransform control = Control(row, root);
+            RectTransform rect = Nodes.Get(control, "Button", r => r.Stretch());
+            Highlight(rect);
+            TMP_Text first = Column(rect, "FirstColumn", 0.46f, 0.62f, Palette.TextMuted);
+            TMP_Text second = Column(rect, "SecondColumn", 0.62f, 0.74f, Palette.TextMuted);
+            TMP_Text value = Column(rect, "Value", 0.7f, 1f, Palette.WarmWhite);
+            SkewedGraphic meter = _ui.Shape(rect, "Meter", Palette.GraphiteLine,
+                r => r.Between(new Vector2(0.46f, 0.5f), new Vector2(0.7f, 0.5f), 0f, -4f, 0f, -4f), Size.Skew);
+            SkewedGraphic fill = _ui.Shape(meter.transform, "Fill", Palette.RacingRed,
+                r => r.Between(Vector2.zero, new Vector2(0f, 1f)), Size.Skew);
+            meter.gameObject.SetActive(false);
+            RowButton button = Nodes.Component<RowButton>(rect, b =>
+            {
+                b.transition = Selectable.Transition.None;
+                b.targetGraphic = rect.GetComponent<Graphic>();
+            });
+            Nodes.Component<FocusHighlight>(rect);
+            WireHighlight(rect);
+            Nodes.Wire(ref row.button, button);
+            Nodes.Wire(ref row.labelText, row.label.GetComponent<TMP_Text>());
+            Nodes.Wire(ref row.firstColumn, first);
+            Nodes.Wire(ref row.secondColumn, second);
+            Nodes.Wire(ref row.valueText, value);
+            Nodes.Wire(ref row.meter, meter.gameObject);
+            Nodes.Wire(ref row.meterFill, fill.rectTransform);
+            return row;
+        }
+
+        private TMP_Text Column(RectTransform row, string name, float from, float to, Color color)
+        {
+            TMP_Text text = _ui.Text(row, name, _ui.Theme.Text, UiTokens.Type.Label,
+                r => r.Between(new Vector2(from, 0f), new Vector2(to, 1f), 8f, 0f, 16f), align: TextAlignmentOptions.CaplineRight,
+                color: color);
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            return text;
         }
 
         /// <summary>Label on the left and the "not connected" note that replaces a missing control.</summary>

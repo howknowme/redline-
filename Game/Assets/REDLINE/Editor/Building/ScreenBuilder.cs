@@ -35,8 +35,9 @@ namespace Redline.Editor.Building
 
             Nodes.Wire(ref screen.raceButton, MenuItem(content, "Race", "menu.race", 0, 412f));
             Nodes.Wire(ref screen.garageButton, MenuItem(content, "Garage", "menu.garage", 1, 412f));
-            Nodes.Wire(ref screen.settingsButton, MenuItem(content, "Settings", "menu.settings", 2, 412f));
-            Nodes.Wire(ref screen.exitButton, MenuItem(content, "Exit", "menu.exit", 3, 412f));
+            Nodes.Wire(ref screen.recordsButton, MenuItem(content, "Records", "menu.records", 2, 412f));
+            Nodes.Wire(ref screen.settingsButton, MenuItem(content, "Settings", "menu.settings", 3, 412f));
+            Nodes.Wire(ref screen.exitButton, MenuItem(content, "Exit", "menu.exit", 4, 412f));
             Nodes.Wire(ref screen.firstSelected, screen.raceButton);
             return screen;
         }
@@ -240,6 +241,104 @@ namespace Redline.Editor.Building
             return dialog;
         }
 
+        public LoadingScreen Loading(Transform parent)
+        {
+            LoadingScreen screen = Screen<LoadingScreen>(parent, "Loading", out RectTransform content);
+            Background(screen.transform, r => _ui.Shape(r, "Fill", Palette.GraphiteBlack, d => d.Stretch(), raycast: true));
+            _ui.Title(content, "Title", "loading.title", UiTokens.Type.Title, Spacing.MarginX + 12f, 92f);
+            _ui.Text(content, "Hint", Theme.Text, UiTokens.Type.Body, r => r.BottomLeft(Spacing.MarginX + 12f, 268f, 900f, 40f),
+                "loading.hint", color: Palette.TextMuted);
+            SkewedGraphic track = _ui.Shape(content, "Track", Palette.GraphiteLine,
+                r => r.Between(Vector2.zero, new Vector2(1f, 0f), Spacing.MarginX + 12f, -248f, 264f, 236f), Size.Skew);
+            SkewedGraphic fill = _ui.Shape(track.transform, "Fill", Palette.RacingRed,
+                r => r.Between(Vector2.zero, new Vector2(0f, 1f)), Size.Skew);
+            Nodes.Wire(ref screen.progressFill, fill.rectTransform);
+            Nodes.Wire(ref screen.percentText, _ui.Text(content, "Percent", Theme.Display, UiTokens.Type.Action,
+                r => r.BottomRight(Spacing.MarginX, 214f, 168f, 56f), align: TextAlignmentOptions.CaplineRight, slanted: true));
+            Nodes.Wire(ref screen.cancelButton, _ui.Button(content, "Cancel", "common.cancel", ButtonVariant.Secondary,
+                r => r.BottomLeft(Spacing.MarginX + 22f, 72f, 296f, 72f), 30f));
+            Nodes.Wire(ref screen.firstSelected, screen.cancelButton);
+            return screen;
+        }
+
+        public RecordsScreen Records(Transform parent)
+        {
+            RecordsScreen screen = Screen<RecordsScreen>(parent, "Records", out RectTransform content);
+            Background(screen.transform, r => _ui.Shade(r, 0.62f, 0.86f, 0.98f));
+            const float width = 1120f;
+            _ui.Title(content, "Title", "records.title", UiTokens.Type.Title, Spacing.MarginX, 84f);
+            _ui.Divider(content, "TitleDivider", r => r.TopLeft(Spacing.MarginX, 212f, width, Size.Hairline));
+            string[] pages = { "Tracks", "History", "Totals", "Achievements" };
+            string[] keys =
+            {
+                "records.section.tracks", "records.section.history", "records.section.totals", "records.section.achievements",
+            };
+            RectTransform columns = Nodes.Get(content, "Columns", r => r.TopLeft(Spacing.MarginX, 304f, width, 40f));
+            ColumnTitle(columns, "Drift", "records.column.drift", 0.4f, 0.62f);
+            ColumnTitle(columns, "Combo", "records.column.combo", 0.62f, 0.74f);
+            ColumnTitle(columns, "Score", "records.column.score", 0.8f, 1f);
+            Nodes.Wire(ref screen.columns, columns.gameObject);
+            screen.scroll = _ui.ScrollList(content, "List",
+                r => r.Between(Vector2.zero, new Vector2(0f, 1f), Spacing.MarginX, 348f, -(Spacing.MarginX + width + 24f), 192f),
+                pages, 0f, out RectTransform[] pageRects);
+            Nodes.Wire(ref screen.sections, _ui.Tabs(content, "Sections", r => r.TopLeft(Spacing.MarginX, 232f, width, 56f), keys,
+                pages, 4, 280f, 56f, pageRects));
+            Nodes.Wire(ref screen.emptyText, _ui.Text(content, "Empty", Theme.Text, UiTokens.Type.Body,
+                r => r.TopLeft(Spacing.MarginX + 24f, 356f, 900f, 80f), "records.empty", TextAlignmentOptions.TopLeft,
+                color: Palette.TextMuted, wrap: true));
+            _ui.Divider(content, "ListDivider", r => r.BottomLeft(Spacing.MarginX, 176f, width, Size.Hairline));
+            Nodes.Wire(ref screen.backButton, _ui.Button(content, "Back", "common.back", ButtonVariant.Secondary,
+                r => r.BottomLeft(Spacing.MarginX + 10f, 72f, 296f, 72f), 30f));
+            Nodes.Wire(ref screen.firstSelected, screen.sections.tabs[0]);
+            return screen;
+        }
+
+        public DevicesScreen Devices(Transform parent)
+        {
+            DevicesScreen screen = Screen<DevicesScreen>(parent, "Devices", out RectTransform content);
+            Background(screen.transform, r => _ui.Shade(r, 0.62f, 0.86f, 0.98f));
+            const float width = 1120f;
+            _ui.Title(content, "Title", "devices.title", UiTokens.Type.Title, Spacing.MarginX, 84f);
+            _ui.Divider(content, "TitleDivider", r => r.TopLeft(Spacing.MarginX, 212f, width, Size.Hairline));
+            Nodes.Wire(ref screen.devicesText, _ui.Text(content, "Connected", Theme.Text, UiTokens.Type.Caption,
+                r => r.TopLeft(Spacing.MarginX, 224f, width, 64f), align: TextAlignmentOptions.Left, color: Palette.TextMuted,
+                wrap: true));
+            screen.scroll = _ui.ScrollList(content, "List",
+                r => r.Between(Vector2.zero, new Vector2(0f, 1f), Spacing.MarginX, 304f, -(Spacing.MarginX + width + 24f), 192f),
+                new[] { "Assignments" }, 0f, out RectTransform[] pages);
+            Nodes.Wire(ref screen.list, pages[0]);
+            _ui.Divider(content, "ListDivider", r => r.BottomLeft(Spacing.MarginX, 176f, width, Size.Hairline));
+            Nodes.Wire(ref screen.createButton, _ui.Button(content, "Create", "devices.create", ButtonVariant.Secondary,
+                r => r.BottomLeft(Spacing.MarginX + 10f, 72f, 340f, 72f), 30f));
+            Nodes.Wire(ref screen.deleteButton, _ui.Button(content, "Delete", "devices.delete", ButtonVariant.Secondary,
+                r => r.BottomLeft(Spacing.MarginX + 366f, 72f, 232f, 72f), 30f));
+            Nodes.Wire(ref screen.clearButton, _ui.Button(content, "Clear", "devices.clear", ButtonVariant.Secondary,
+                r => r.BottomLeft(Spacing.MarginX + 614f, 72f, 260f, 72f), 30f));
+            Nodes.Wire(ref screen.backButton, _ui.Button(content, "Back", "common.back", ButtonVariant.Secondary,
+                r => r.BottomLeft(Spacing.MarginX + 890f, 72f, 220f, 72f), 30f));
+            Nodes.Wire(ref screen.firstSelected, screen.backButton);
+            return screen;
+        }
+
+        public ToastView Toasts(Transform parent)
+        {
+            RectTransform root = Nodes.Get(parent, "Toasts", r => r.Stretch());
+            Nodes.Canvas(root);
+            Nodes.Component<CanvasGroup>(root);
+            RectTransform plate = Nodes.Get(root, "Plate", r => r.TopRight(Spacing.MarginX, 72f, 640f, 72f));
+            _ui.Shape(plate, "Fill", Palette.WithAlpha(Palette.GraphiteRaised, 0.96f), r => r.Stretch());
+            SkewedGraphic edge = _ui.Shape(plate, "Edge", Palette.WheelGold,
+                r => r.Between(Vector2.zero, new Vector2(0f, 1f), 0f, 0f, -6f, 0f));
+            TMP_Text message = _ui.Text(plate, "Message", Theme.Text, UiTokens.Type.Caption, r => r.Stretch(28f, 4f, 20f, 4f),
+                align: TextAlignmentOptions.Left, wrap: true);
+            ToastView toasts = Nodes.Component<ToastView>(root);
+            Nodes.Wire(ref toasts.theme, Theme);
+            Nodes.Wire(ref toasts.plate, plate);
+            Nodes.Wire(ref toasts.edge, edge);
+            Nodes.Wire(ref toasts.message, message);
+            return toasts;
+        }
+
         /// <summary>Own canvas per layer: a hidden layer costs nothing and a moving one does not rebuild others.</summary>
         public static RectTransform Layer(Transform parent, string name)
         {
@@ -256,6 +355,11 @@ namespace Redline.Editor.Building
             background.SetAsFirstSibling();
             build(background);
         }
+
+        private void ColumnTitle(RectTransform columns, string name, string key, float from, float to) =>
+            _ui.Text(columns, name, Theme.TextBold, UiTokens.Type.Caption,
+                r => r.Between(new Vector2(from, 0f), new Vector2(to, 1f), 0f, 0f, 16f), key, TextAlignmentOptions.CaplineRight,
+                color: Palette.TextMuted, spacing: 4f);
 
         private RedlineButton MenuItem(Transform content, string name, string key, int index, float top,
             float width = Size.MenuItemWidth) =>

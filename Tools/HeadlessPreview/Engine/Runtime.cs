@@ -33,7 +33,16 @@ namespace UnityEngine.Audio
     public class AudioMixer : Object
     {
         public bool SetFloat(string name, float value) => true;
+        public bool GetFloat(string name, out float value)
+        {
+            value = 0f;
+            return true;
+        }
+
+        public AudioMixerGroup[] FindMatchingGroups(string subPath) => new[] { new AudioMixerGroup { name = subPath } };
     }
+
+    public class AudioMixerGroup : Object { }
 }
 
 namespace UnityEngine.Rendering
@@ -196,8 +205,16 @@ namespace UnityEngine
     {
         internal static readonly List<string> Played = new List<string>();
         public bool playOnAwake { get; set; } = true;
+        public AudioClip clip { get; set; }
+        public bool loop { get; set; }
+        public float volume { get; set; } = 1f;
+        public float pitch { get; set; } = 1f;
+        public bool isPlaying { get; private set; }
+        public Audio.AudioMixerGroup outputAudioMixerGroup { get; set; }
+        public void Play() => isPlaying = true;
+        public void Stop() => isPlaying = false;
         public float spatialBlend { get; set; }
         public bool ignoreListenerPause { get; set; }
-        public void PlayOneShot(AudioClip clip, float volumeScale) => Played.Add(clip.name);
+        public void PlayOneShot(AudioClip clip, float volumeScale = 1f) => Played.Add(clip.name);
     }
 }

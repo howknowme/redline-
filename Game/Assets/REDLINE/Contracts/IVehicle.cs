@@ -28,6 +28,8 @@ namespace Redline.Contracts
         void SetControls(in VehicleControls controls);
         /// <summary>Positive shifts up, negative shifts down.</summary>
         void RequestShift(int direction);
+        /// <summary>H-pattern shifter: -1 reverse, 0 neutral, 1..7 forward.</summary>
+        void SelectGear(int gear);
         void ToggleHeadlights();
         /// <summary>Puts the vehicle back on the track, upright, near its last valid position.</summary>
         void Recover();

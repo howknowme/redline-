@@ -7,6 +7,7 @@ namespace Redline.UI
     {
         [SerializeField] internal RedlineButton raceButton;
         [SerializeField] internal RedlineButton garageButton;
+        [SerializeField] internal RedlineButton recordsButton;
         [SerializeField] internal RedlineButton settingsButton;
         [SerializeField] internal RedlineButton exitButton;
 
@@ -14,6 +15,7 @@ namespace Redline.UI
         {
             raceButton.Clicked += Context.Commands.StartRun;
             garageButton.Clicked += () => Context.Commands.GoTo(GameState.Garage);
+            recordsButton.Clicked += () => Context.Commands.GoTo(GameState.Records);
             settingsButton.Clicked += () => Context.Commands.GoTo(GameState.Settings);
             exitButton.Clicked += AskExit;
         }

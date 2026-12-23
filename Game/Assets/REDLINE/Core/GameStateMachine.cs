@@ -2,7 +2,7 @@ using System;
 
 namespace Redline.Core
 {
-    public enum GameState { Boot = 0, MainMenu, Garage, Settings, Race, Paused, PhotoMode, Results }
+    public enum GameState { Boot = 0, MainMenu, Garage, Settings, Race, Paused, PhotoMode, Results, Loading, Records, Devices }
 
     /// <summary>Single authority over which screen flow step is active. Rejects impossible jumps.</summary>
     public sealed class GameStateMachine
@@ -21,11 +21,17 @@ namespace Redline.Core
                 case GameState.Boot:
                     return next == GameState.MainMenu;
                 case GameState.MainMenu:
-                    return next == GameState.Garage || next == GameState.Settings || next == GameState.Race;
+                    return next == GameState.Garage || next == GameState.Settings || next == GameState.Records
+                        || next == GameState.Loading || next == GameState.Race;
+                case GameState.Loading:
+                    return next == GameState.Race || next == GameState.MainMenu;
                 case GameState.Garage:
+                case GameState.Records:
                     return next == GameState.MainMenu;
                 case GameState.Settings:
-                    return next == _settingsOrigin;
+                    return next == _settingsOrigin || next == GameState.Devices;
+                case GameState.Devices:
+                    return next == GameState.Settings;
                 case GameState.Race:
                     return next == GameState.Paused || next == GameState.PhotoMode || next == GameState.Results;
                 case GameState.Paused:
@@ -48,7 +54,7 @@ namespace Redline.Core
             }
 
             GameState previous = Current;
-            if (next == GameState.Settings)
+            if (next == GameState.Settings && previous != GameState.Devices)
             {
                 _settingsOrigin = previous;
             }
@@ -67,7 +73,11 @@ namespace Redline.Core
                 {
                     case GameState.Garage:
                     case GameState.Results:
+                    case GameState.Records:
+                    case GameState.Loading:
                         return GameState.MainMenu;
+                    case GameState.Devices:
+                        return GameState.Settings;
                     case GameState.Settings:
                         return _settingsOrigin;
                     case GameState.Paused:

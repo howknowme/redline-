@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using Redline.Contracts;
 using Redline.Core;
 using Redline.Data;
+using Redline.Progress;
+using Redline.Replay;
 using Redline.Scoring;
 using Redline.UI;
 using UnityEngine;
@@ -14,19 +17,21 @@ namespace Redline.App
         private readonly GameStateMachine _states;
         private readonly RuntimeSystems _systems;
         private readonly RaceSession _session;
-        private readonly SaveDocument _save;
+        private readonly ProgressService _progress;
+        private readonly RunReplay _replay;
         private readonly Action _persist;
         private readonly IInputProvider _input;
         private readonly ILocalizationService _localization;
         private readonly ScreenRouter _router;
 
-        public GameFlow(GameStateMachine states, RuntimeSystems systems, RaceSession session, SaveDocument save,
+        public GameFlow(GameStateMachine states, RuntimeSystems systems, RaceSession session, ProgressService progress, RunReplay replay,
             Action persist, IInputProvider input, ILocalizationService localization, ScreenRouter router)
         {
             _states = states;
             _systems = systems;
             _session = session;
-            _save = save;
+            _progress = progress;
+            _replay = replay;
             _persist = persist;
             _input = input;
             _localization = localization;
@@ -40,6 +45,7 @@ namespace Redline.App
             _input.HudToggleRequested += ToggleHud;
             _input.TelemetryToggleRequested += ToggleTelemetry;
             _input.ShiftRequested += Shift;
+            _input.GearSelected += SelectGear;
             _input.CameraRequested += CycleCamera;
             _input.RecoverRequested += Recover;
             _input.HeadlightsRequested += ToggleHeadlights;
@@ -57,6 +63,7 @@ namespace Redline.App
             _input.HudToggleRequested -= ToggleHud;
             _input.TelemetryToggleRequested -= ToggleTelemetry;
             _input.ShiftRequested -= Shift;
+            _input.GearSelected -= SelectGear;
             _input.CameraRequested -= CycleCamera;
             _input.RecoverRequested -= Recover;
             _input.HeadlightsRequested -= ToggleHeadlights;
@@ -70,18 +77,18 @@ namespace Redline.App
                 return;
             }
 
-            if (!_session.Start())
+            // A restart uses the track that is already loaded.
+            if (_systems.Loader.IsAvailable && _states.CanGo(GameState.Loading))
             {
-                _router.Dialog.Open(new DialogRequest
+                _systems.Loader.Begin();
+                if (_systems.Loader.State != RunLoadState.Ready)
                 {
-                    TitleKey = "dialog.no_race.title",
-                    Message = () => _localization.Get("dialog.no_race.message"),
-                    ConfirmKey = "common.ok",
-                });
-                return;
+                    _states.TryGo(GameState.Loading);
+                    return;
+                }
             }
 
-            _states.TryGo(GameState.Race);
+            Launch();
         }
 
         public void RestartRun() => StartRun();
@@ -107,10 +114,18 @@ namespace Redline.App
                 return;
             }
 
-            _save.Profile.CompletedRuns++;
-            _save.Profile.TotalDriveSeconds += result.DurationSeconds;
-            _save.Profile.LifetimeScore += result.TotalScore;
+            IReadOnlyList<AchievementDefinition> unlocked = _progress.Add(result, _systems.Track.NameKey);
+            if (!_replay.Complete(result))
+            {
+                _router.Toasts.Show(_localization.Get("toast.replay_failed"), true);
+            }
+
             _persist();
+            foreach (AchievementDefinition achievement in unlocked)
+            {
+                _router.Toasts.Show(_localization.Format("toast.achievement", _localization.Get(achievement.TitleKey)));
+            }
+
             _states.TryGo(GameState.Results);
         }
 
@@ -124,6 +139,11 @@ namespace Redline.App
             if (state == GameState.MainMenu)
             {
                 _session.Abort();
+                _replay.Stop();
+                if (_states.Current == GameState.Loading)
+                {
+                    _systems.Loader.Cancel();
+                }
             }
 
             _states.TryGo(state);
@@ -140,12 +160,17 @@ namespace Redline.App
         }
 
         /// <summary>Called every frame after input was read.</summary>
-        public void Tick(float deltaTime, float unscaledDeltaTime)
+        public void Tick(float deltaTime)
         {
             if (_states.Current == GameState.Race)
             {
                 _systems.Controller.SetControls(_input.Vehicle);
                 _session.Tick(deltaTime);
+                _replay.Tick(deltaTime);
+            }
+            else if (_states.Current == GameState.Loading)
+            {
+                WaitForLoader();
             }
 
             if (_states.Current == GameState.Garage || _states.Current == GameState.PhotoMode)
@@ -170,6 +195,44 @@ namespace Redline.App
                 _states.TryGo(GameState.Paused);
             }
         }
+
+        private void WaitForLoader()
+        {
+            RunLoadState state = _systems.Loader.State;
+            if (state == RunLoadState.Ready)
+            {
+                Launch();
+            }
+            else if (state != RunLoadState.Loading)
+            {
+                _states.TryGo(GameState.MainMenu);
+                Notice("dialog.load_failed.title", "dialog.load_failed.message");
+            }
+        }
+
+        private void Launch()
+        {
+            if (_session.Start())
+            {
+                _replay.Begin();
+                _states.TryGo(GameState.Race);
+                return;
+            }
+
+            if (_states.Current == GameState.Loading)
+            {
+                _states.TryGo(GameState.MainMenu);
+            }
+
+            Notice("dialog.no_race.title", "dialog.no_race.message");
+        }
+
+        private void Notice(string titleKey, string messageKey) => _router.Dialog.Open(new DialogRequest
+        {
+            TitleKey = titleKey,
+            Message = () => _localization.Get(messageKey),
+            ConfirmKey = "common.ok",
+        });
 
         private void OnStateChanged(GameState previous, GameState next)
         {
@@ -203,6 +266,8 @@ namespace Redline.App
         private void ToggleTelemetry() => _router.Telemetry.Toggle();
 
         private void Shift(int direction) => _systems.Controller.RequestShift(direction);
+
+        private void SelectGear(int gear) => _systems.Controller.SelectGear(gear);
 
         private void CycleCamera() => _systems.Camera.CycleView();
 

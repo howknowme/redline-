@@ -146,16 +146,12 @@ namespace Redline.SaveSystem
             document.Settings.Gameplay ??= new GameplaySettings();
             document.Garage ??= new GarageData();
             document.Records ??= new System.Collections.Generic.List<TrackRecord>();
+            document.Devices ??= new DeviceData();
             if (string.IsNullOrEmpty(document.Profile.Id))
             {
                 document.Profile.Id = Guid.NewGuid().ToString("N");
                 document.Profile.CreatedAtUtc = _utcNow();
             }
-
-            document.Profile.CompletedRuns = Math.Max(0, document.Profile.CompletedRuns);
-            document.Profile.LifetimeScore = Math.Max(0, document.Profile.LifetimeScore);
-            double seconds = document.Profile.TotalDriveSeconds;
-            document.Profile.TotalDriveSeconds = double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0d ? 0d : seconds;
         }
 
         private void PreserveNewerFile()

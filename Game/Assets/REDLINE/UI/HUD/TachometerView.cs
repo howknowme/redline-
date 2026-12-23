@@ -1,4 +1,5 @@
 using Redline.Core;
+using Redline.Core.Motion;
 using TMPro;
 using UnityEngine;
 
@@ -19,7 +20,9 @@ namespace Redline.UI
 
         private float _maxRpm = -1f;
         private float _redlineRpm = -1f;
-        private float _shown;
+        private SmoothedValue _shown;
+
+        public void ResetMotion() => _shown.Reset();
 
         public void Render(float rpm, float redlineRpm, float maxRpm, float deltaTime)
         {
@@ -38,8 +41,8 @@ namespace Redline.UI
             }
 
             float target = Mathf.Clamp(MathUtil.Finite(rpm), 0f, maxRpm);
-            _shown = Mathf.Lerp(_shown, target, 1f - Mathf.Exp(-UiTokens.Timing.NeedleRate * deltaTime));
-            needle.localRotation = Quaternion.Euler(0f, 0f, AngleFor(_shown, maxRpm));
+            float shown = _shown.Tick(target, UiTokens.Timing.NeedleRate, deltaTime);
+            needle.localRotation = Quaternion.Euler(0f, 0f, AngleFor(shown, maxRpm));
         }
 
         public static float AngleFor(float rpm, float maxRpm) =>

@@ -4,7 +4,8 @@
   "references": [
     "Redline.Data",
     "Redline.Contracts",
-    "Redline.Core"
+    "Redline.Core",
+    "Redline.Audio.Model"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

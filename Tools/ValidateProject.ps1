@@ -16,6 +16,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'RedlineTools.ps1')
 $game = Join-Path $projectRoot 'Game'
 $script:failed = 0
 
@@ -44,7 +45,7 @@ else { Write-Result 'FAIL' 'JSON и asmdef' ($badJson -join ', ') }
 
 # Логика
 if (Get-Command dotnet -ErrorAction SilentlyContinue) {
-    & dotnet test (Join-Path $projectRoot 'Tools/DotNet/Redline.sln') --nologo --verbosity quiet | Out-Host
+    & dotnet test (Join-Path $projectRoot 'Tools/DotNet/Redline.sln') --nologo --verbosity quiet
     Write-Result $(if ($LASTEXITCODE -eq 0) { 'PASS' } else { 'FAIL' }) 'Тесты логики (.NET)'
 }
 else { Write-Result 'NOT TESTED' 'Тесты логики (.NET)' 'нет .NET SDK 8' }
@@ -54,12 +55,10 @@ if (-not $RunUnity) {
     Write-Result 'NOT TESTED' 'Проект в Unity' 'добавьте -RunUnity'
 }
 else {
-    if (-not $UnityPath) {
-        $wanted = if ((Get-Content -LiteralPath (Join-Path $game 'ProjectSettings/ProjectVersion.txt') -Raw) -match 'm_EditorVersion:\s*(\S+)') { $Matches[1] }
-        $UnityPath = Join-Path "$env:ProgramFiles" "Unity\Hub\Editor\$wanted\Editor\Unity.exe"
+    if (-not $UnityPath) { $UnityPath = Find-ProjectUnity $projectRoot }
+    if (-not $UnityPath -or -not (Test-Path -LiteralPath $UnityPath)) {
+        Write-Result 'BLOCKED' 'Проект в Unity' "не найдена Unity $(Get-ProjectUnityVersion $projectRoot), укажите -UnityPath"
     }
-
-    if (-not (Test-Path -LiteralPath $UnityPath)) { Write-Result 'BLOCKED' 'Проект в Unity' "не найден $UnityPath, укажите -UnityPath" }
     elseif (Test-Path -LiteralPath (Join-Path $game 'Temp/UnityLockfile')) { Write-Result 'BLOCKED' 'Проект в Unity' 'закройте проект в Unity' }
     else {
         $logs = Join-Path $game 'Logs'

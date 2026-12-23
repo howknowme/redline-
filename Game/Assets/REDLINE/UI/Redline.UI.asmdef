@@ -9,6 +9,7 @@
     "Redline.Settings",
     "Redline.Garage",
     "Redline.Scoring",
+    "Redline.Progress",
     "Redline.Input.Model",
     "UnityEngine.UI",
     "Unity.TextMeshPro"

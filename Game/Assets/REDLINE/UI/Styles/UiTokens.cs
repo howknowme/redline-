@@ -91,6 +91,12 @@ namespace Redline.UI
             public const float FocusShift = 12f;
             /// <summary>Response rate of the needle, 1/s.</summary>
             public const float NeedleRate = 18f;
+            /// <summary>Fast enough to show braking, slow enough to hide telemetry jitter.</summary>
+            public const float SpeedRate = 16f;
+            public const float ProgressRate = 10f;
+            public const float Dialog = 0.16f;
+            public const float Toast = 2.6f;
+            public const float ToastProblem = 7f;
 
             public const Ease FocusEase = Ease.OutCubic;
             public const Ease PressEase = Ease.OutQuad;

@@ -1,6 +1,8 @@
 using System;
 using Redline.Data;
 using Redline.Garage;
+using Redline.Input.Model;
+using Redline.Progress;
 using Redline.Scoring;
 
 namespace Redline.App
@@ -17,6 +19,8 @@ namespace Redline.App
 
             GarageService.Sanitize(document.Garage);
             RecordBook.Sanitize(document.Records);
+            ProgressService.Sanitize(document);
+            DeviceProfiles.Sanitize(document.Devices);
         }
     }
 }

@@ -21,6 +21,10 @@ namespace Redline.Core
         public ICameraController Camera { get; private set; } = MissingSystem.Instance;
         public ITrackProvider Track { get; private set; } = MissingSystem.Instance;
 
+        public IRunLoader Loader { get; private set; } = MissingSystem.Instance;
+        public IReplaySource ReplaySource { get; private set; } = MissingSystem.Instance;
+        public IReplayTarget Ghost { get; private set; } = MissingSystem.Instance;
+
         public event Action? Changed;
 
         /// <summary>A run needs a track to key records and a vehicle to produce data.</summary>
@@ -61,6 +65,21 @@ namespace Redline.Core
             Changed?.Invoke();
         }
 
+        public void RegisterLoader(IRunLoader? loader)
+        {
+            Loader = loader ?? MissingSystem.Instance;
+            Changed?.Invoke();
+        }
+
+        /// <param name="source">State of the player's car for recording.</param>
+        /// <param name="ghost">Second visible car that repeats a recording.</param>
+        public void RegisterReplay(IReplaySource? source, IReplayTarget? ghost)
+        {
+            ReplaySource = source ?? MissingSystem.Instance;
+            Ghost = ghost ?? MissingSystem.Instance;
+            Changed?.Invoke();
+        }
+
         /// <summary>Unlocks a setting whose system has no contract of its own (smoke, motion blur, audio buses).</summary>
         public void SetFeature(FeatureId feature, bool available)
         {
@@ -83,6 +102,8 @@ namespace Redline.Core
                     return Tuning.IsAvailable;
                 case FeatureId.GameplayCamera:
                     return Camera.IsAvailable;
+                case FeatureId.Ghost:
+                    return Ghost.IsAvailable && ReplaySource.IsAvailable;
                 default:
                     return _features.Contains(feature);
             }

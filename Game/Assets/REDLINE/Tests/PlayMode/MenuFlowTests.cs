@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using NUnit.Framework;
 using Redline.App;
+using Redline.Contracts;
 using Redline.Core;
 using Redline.Data;
 using Redline.UI;
@@ -54,7 +55,7 @@ namespace Redline.Tests.PlayMode
         [UnityTest]
         public IEnumerator OpensAndClosesScreens()
         {
-            foreach (GameState state in new[] { GameState.Garage, GameState.Settings })
+            foreach (GameState state in new[] { GameState.Garage, GameState.Records, GameState.Settings })
             {
                 _app.Flow.GoTo(state);
                 yield return null;
@@ -87,6 +88,60 @@ namespace Redline.Tests.PlayMode
             _app.Settings.Apply();
             yield return null;
             Assert.That(_app.router.mainMenu.raceButton.Label.text, Is.Not.EqualTo(before));
+        }
+
+        [UnityTest]
+        public IEnumerator DevicesReturnToSettings()
+        {
+            _app.Flow.GoTo(GameState.Settings);
+            yield return null;
+            _app.Flow.GoTo(GameState.Devices);
+            yield return null;
+            Assert.That(_app.router.devices.IsShown, Is.True);
+            _app.router.devices.HandleCancel();
+            yield return null;
+            Assert.That(_app.States.Current, Is.EqualTo(GameState.Settings));
+        }
+
+        [UnityTest]
+        public IEnumerator SavingIsReported()
+        {
+            _app.Settings.Draft.Interface.SpeedUnit = SpeedUnit.MilesPerHour;
+            _app.Settings.Apply();
+            yield return null;
+            yield return null;
+            Assert.That(_app.router.Toasts.IsShown, Is.True);
+            Assert.That(_app.router.Toasts.Current, Is.EqualTo(_app.Localization.Get("toast.saved")));
+        }
+
+        [UnityTest]
+        public IEnumerator LoadingLeadsToTheRunAndCanBeCancelled()
+        {
+            var loader = new ManualLoader();
+            _app.Systems.RegisterLoader(loader);
+            _app.Flow.StartRun();
+            yield return null;
+            Assert.That(_app.States.Current, Is.EqualTo(GameState.Loading));
+            _app.router.loading.HandleCancel();
+            yield return null;
+            Assert.That(_app.States.Current, Is.EqualTo(GameState.MainMenu));
+            Assert.That(loader.State, Is.EqualTo(RunLoadState.Idle));
+
+            _app.Flow.StartRun();
+            loader.State = RunLoadState.Failed;
+            yield return null;
+            yield return null;
+            Assert.That(_app.States.Current, Is.EqualTo(GameState.MainMenu));
+            Assert.That(_app.router.Dialog.IsOpen, Is.True, "A failure must be explained.");
+        }
+
+        private sealed class ManualLoader : IRunLoader
+        {
+            public bool IsAvailable => true;
+            public RunLoadState State { get; set; }
+            public float Progress => 0.5f;
+            public void Begin() => State = RunLoadState.Loading;
+            public void Cancel() => State = RunLoadState.Idle;
         }
 
         private static void DeleteSave()

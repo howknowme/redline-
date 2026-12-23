@@ -13,6 +13,8 @@ namespace Redline.Contracts
         void SetContext(InputContext context);
 
         event Action<int> ShiftRequested;
+        /// <summary>H-pattern shifter moved: -1 reverse, 0 neutral, 1..7 forward.</summary>
+        event Action<int> GearSelected;
         event Action CameraRequested;
         event Action RecoverRequested;
         event Action HeadlightsRequested;

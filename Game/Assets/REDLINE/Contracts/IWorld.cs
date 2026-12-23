@@ -13,6 +13,20 @@ namespace Redline.Contracts
         void Zoom(float delta);
     }
 
+    public enum RunLoadState { Idle = 0, Loading, Ready, Failed }
+
+    /// <summary>Loads the track and the car before a run. Optional: without it a run starts at once.</summary>
+    public interface IRunLoader
+    {
+        bool IsAvailable { get; }
+        RunLoadState State { get; }
+        /// <summary>Real progress from 0 to 1.</summary>
+        float Progress { get; }
+        /// <summary>Must register the vehicle and the track before State becomes Ready. Instant when already loaded.</summary>
+        void Begin();
+        void Cancel();
+    }
+
     public interface ITrackProvider
     {
         bool IsAvailable { get; }

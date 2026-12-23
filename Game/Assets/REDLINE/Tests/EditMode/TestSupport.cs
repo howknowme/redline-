@@ -41,6 +41,7 @@ namespace Redline.Tests
 
         public void SetControls(in VehicleControls controls) { }
         public void RequestShift(int direction) { }
+        public void SelectGear(int gear) { }
         public void ToggleHeadlights() { }
         public void Recover() { }
         public void ResetToStart() => Resets++;

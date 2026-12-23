@@ -19,6 +19,15 @@ namespace Redline.Data
 
     public enum InputContext { None = 0, Gameplay = 1, UI = 2 }
 
+    public enum AxisRole { Steering = 0, Throttle = 1, Brake = 2, Clutch = 3, Handbrake = 4 }
+
+    /// <summary>Buttons of a wheel, a sequential shifter and an H-pattern shifter.</summary>
+    public enum RigButton
+    {
+        ShiftUp = 0, ShiftDown = 1, Handbrake = 2,
+        GearReverse = 10, Gear1 = 11, Gear2 = 12, Gear3 = 13, Gear4 = 14, Gear5 = 15, Gear6 = 16, Gear7 = 17,
+    }
+
     /// <summary>Functions that stay disabled in the UI until the matching game system is registered.</summary>
     public enum FeatureId
     {
@@ -33,5 +42,6 @@ namespace Redline.Data
         EnvironmentAudio,
         Music,
         SteeringWheel,
+        Ghost,
     }
 }

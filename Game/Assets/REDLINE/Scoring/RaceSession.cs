@@ -12,6 +12,7 @@ namespace Redline.Scoring
         private readonly IScoringService _scoring;
         private readonly RecordBook _records;
         private readonly Func<DateTime> _utcNow;
+        private RunMeter _meter;
 
         public RaceSession(RuntimeSystems systems, IScoringService scoring, RecordBook records, Func<DateTime> utcNow)
         {
@@ -35,6 +36,7 @@ namespace Redline.Scoring
             }
 
             _scoring.Begin();
+            _meter = default;
             ElapsedSeconds = 0d;
             IsActive = true;
             _systems.Controller.ResetToStart();
@@ -60,6 +62,8 @@ namespace Redline.Scoring
             {
                 _scoring.Tick(_systems.Drift.Sample, deltaTime);
             }
+
+            _meter.Tick(_systems.Vehicle.SpeedKmh, _systems.Drift.Sample.DriftAngle, _scoring.Current.IsDrifting, deltaTime);
         }
 
         /// <summary>Ends the run and updates records. Returns null when no run is active.</summary>
@@ -72,11 +76,12 @@ namespace Redline.Scoring
 
             ScoreSummary summary = _scoring.Finish();
             string trackId = _systems.Track.TrackId;
-            bool isRecord = _records.Submit(trackId, summary, _utcNow());
+            bool isRecord = _records.Submit(trackId, _systems.Track.NameKey, summary, _utcNow());
             IsActive = false;
             _systems.Controller.SetFrozen(true);
             LastResult = new RunResult(trackId, summary.TotalScore, summary.BestDrift, summary.MaxCombo, ElapsedSeconds,
-                _systems.Track.LengthMeters, _records.Find(trackId)?.BestScore ?? 0, isRecord);
+                _systems.Track.LengthMeters, _records.Find(trackId)?.BestScore ?? 0, isRecord,
+                _meter.Result);
             return LastResult;
         }
 

@@ -68,8 +68,6 @@ namespace Redline.Input.Model
     {
         public const string KeyboardGroup = "KeyboardMouse";
         public const string GamepadGroup = "Gamepad";
-        /// <summary>Reserved for steering wheels; bindings are added once a device is available for testing.</summary>
-        public const string WheelGroup = "Wheel";
 
         public static readonly IReadOnlyList<ActionDefinition> Actions = new[]
         {

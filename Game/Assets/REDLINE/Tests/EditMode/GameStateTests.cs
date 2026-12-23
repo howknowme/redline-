@@ -24,6 +24,23 @@ namespace Redline.Tests
             GameState.PhotoMode, GameState.Race, GameState.Results, GameState.Race, GameState.Results, GameState.Garage,
             GameState.MainMenu);
 
+        [Test]
+        public void DevicesReturnToSettingsAndKeepTheirOrigin()
+        {
+            GameStateMachine machine = At(GameState.MainMenu, GameState.Race, GameState.Paused, GameState.Settings,
+                GameState.Devices);
+            Assert.That(machine.BackTarget, Is.EqualTo(GameState.Settings));
+            machine.TryGo(GameState.Settings);
+            Assert.That(machine.BackTarget, Is.EqualTo(GameState.Paused));
+        }
+
+        [Test]
+        public void LoadingLeadsToTheRaceOrBack()
+        {
+            Assert.That(At(GameState.MainMenu, GameState.Loading).CanGo(GameState.Race), Is.True);
+            Assert.That(At(GameState.MainMenu, GameState.Loading).BackTarget, Is.EqualTo(GameState.MainMenu));
+        }
+
         [TestCase(GameState.Results)]
         [TestCase(GameState.Paused)]
         [TestCase(GameState.PhotoMode)]
@@ -57,6 +74,9 @@ namespace Redline.Tests
             foreach (GameStateMachine machine in new[]
             {
                 At(GameState.MainMenu, GameState.Garage),
+                At(GameState.MainMenu, GameState.Records),
+                At(GameState.MainMenu, GameState.Loading),
+                At(GameState.MainMenu, GameState.Settings, GameState.Devices),
                 At(GameState.MainMenu, GameState.Settings),
                 At(GameState.MainMenu, GameState.Race, GameState.Paused),
                 At(GameState.MainMenu, GameState.Race, GameState.PhotoMode),

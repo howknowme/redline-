@@ -9,6 +9,7 @@ param([int]$RequiredFreeGb = 60)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'RedlineTools.ps1')
 $results = New-Object System.Collections.Generic.List[object]
 
 function Add-Result([string]$Name, [string]$Status, [string]$Detail) {
@@ -35,24 +36,6 @@ function Test-Tool([string]$Name, [string]$Command, [string[]]$Arguments, [versi
     else { Add-Result $Name 'OK' "$version" }
 }
 
-function Get-UnityEditors {
-    $roots = @()
-    if ($env:ProgramFiles) { $roots += Join-Path $env:ProgramFiles 'Unity\Hub\Editor' }
-    if ($env:APPDATA) {
-        $custom = Join-Path $env:APPDATA 'UnityHub\secondaryInstallPath.json'
-        if (Test-Path -LiteralPath $custom) {
-            $path = (Get-Content -LiteralPath $custom -Raw).Trim().Trim('"').Replace('\\', '\')
-            if ($path) { $roots += $path }
-        }
-    }
-    foreach ($root in $roots) {
-        if (Test-Path -LiteralPath $root) {
-            Get-ChildItem -LiteralPath $root -Directory |
-                Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'Editor\Unity.exe') }
-        }
-    }
-}
-
 # Система
 $isWindowsPc = [Environment]::OSVersion.Platform -eq 'Win32NT'
 $build = [Environment]::OSVersion.Version.Build
@@ -75,8 +58,7 @@ $hub = if ($env:ProgramFiles) { Join-Path $env:ProgramFiles 'Unity Hub\Unity Hub
 if ($hub -and (Test-Path -LiteralPath $hub)) { Add-Result 'Unity Hub' 'OK' (Get-Item -LiteralPath $hub).VersionInfo.ProductVersion }
 else { Add-Result 'Unity Hub' 'НЕТ' 'https://unity.com/download' }
 
-$versionFile = Join-Path $projectRoot 'Game\ProjectSettings\ProjectVersion.txt'
-$wanted = if ((Get-Content -LiteralPath $versionFile -Raw) -match 'm_EditorVersion:\s*(\S+)') { $Matches[1] } else { 'неизвестно' }
+$wanted = Get-ProjectUnityVersion $projectRoot
 $editors = @(Get-UnityEditors | Select-Object -ExpandProperty Name)
 $branch = ($wanted -split '\.')[0..1] -join '.'
 if ($editors -contains $wanted) { Add-Result 'Unity Editor' 'OK' $wanted }

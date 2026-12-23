@@ -65,6 +65,7 @@ namespace Redline.PreviewData
         // The scripted signal does not react to driving commands.
         public void SetControls(in VehicleControls controls) { }
         public void RequestShift(int direction) { }
+        public void SelectGear(int gear) { }
         public void ToggleHeadlights() { }
         public void Recover() { }
     }

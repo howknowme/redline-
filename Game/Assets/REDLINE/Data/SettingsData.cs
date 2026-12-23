@@ -90,6 +90,7 @@ namespace Redline.Data
         public bool PauseOnFocusLoss { get; set; } = true;
         public bool AutomaticTransmission { get; set; }
         public bool CounterSteerAssist { get; set; }
+        public bool ShowGhost { get; set; } = true;
 
         public GameplaySettings Clone() => (GameplaySettings)MemberwiseClone();
     }

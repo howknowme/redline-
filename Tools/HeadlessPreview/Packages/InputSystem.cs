@@ -1,5 +1,5 @@
 // Headless stand-in for the parts of the Input System used by the project. Not Unity code.
-// It keeps maps, actions and bindings, but reads no devices.
+// It keeps maps, actions and bindings. The only device that can be read is a virtual one made by the program.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -25,7 +25,11 @@ namespace UnityEngine.InputSystem.Controls
 {
     public class AxisControl : InputControl<float> { }
 
-    public class ButtonControl : AxisControl { }
+    public class ButtonControl : AxisControl
+    {
+        public bool isPressed => Value >= 0.5f;
+        public bool wasPressedThisFrame => isPressed && ChangedAt == Time.frameCount;
+    }
 }
 
 namespace UnityEngine.InputSystem.UI
@@ -55,21 +59,67 @@ namespace UnityEngine.InputSystem
 
     public abstract class InputControl
     {
-        public InputDevice device => null;
-        public string path => string.Empty;
+        internal string LocalPath = string.Empty;
+        internal InputDevice Owner;
+
+        public InputDevice device => Owner;
+        public virtual string path => Owner.path + "/" + LocalPath;
+        public bool noisy => false;
+        public bool synthetic => false;
+        public string displayName => LocalPath;
     }
 
     public abstract class InputControl<TValue> : InputControl where TValue : struct
     {
-        public TValue ReadValue() => default;
-        public TValue ReadUnprocessedValue() => default;
+        internal TValue Value;
+        internal int ChangedAt = -1;
+
+        public TValue ReadValue() => Value;
+        public TValue ReadUnprocessedValue() => Value;
+
+        /// <summary>Reported to the game in the next frame.</summary>
+        public void Set(TValue value)
+        {
+            Value = value;
+            ChangedAt = Time.frameCount + 1;
+            Owner.UpdatedAt = Time.frameCount + 1;
+        }
     }
 
-    public class InputDevice : InputControl { }
+    public struct InputDeviceDescription
+    {
+        public string product { get; set; }
+    }
+
+    public class InputDevice : InputControl
+    {
+        internal int UpdatedAt = -1;
+        internal readonly List<InputControl> Controls = new List<InputControl>();
+
+        public override string path => "/" + LocalPath;
+        public InputDeviceDescription description { get; set; }
+        public bool wasUpdatedThisFrame => UpdatedAt == Time.frameCount;
+        public ReadOnlyArray<InputControl> allControls => new ReadOnlyArray<InputControl>(Controls);
+
+        public T Add<T>(string localPath) where T : InputControl, new()
+        {
+            var control = new T { LocalPath = localPath, Owner = this };
+            Controls.Add(control);
+            return control;
+        }
+    }
+
+    public class Keyboard : InputDevice { }
+
+    public class Pointer : InputDevice { }
+
+    public class Gamepad : InputDevice { }
 
     public static class InputSystem
     {
         public static event Action<InputDevice, InputDeviceChange> onDeviceChange;
+        internal static readonly List<InputDevice> Connected = new List<InputDevice>();
+        public static ReadOnlyArray<InputDevice> devices => new ReadOnlyArray<InputDevice>(Connected);
         public static void RaiseDeviceChange(InputDevice device, InputDeviceChange change) => onDeviceChange?.Invoke(device, change);
     }
 

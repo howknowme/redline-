@@ -183,6 +183,7 @@ namespace Redline.Settings
                 (d, v) => d.Gameplay.AutomaticTransmission = v, FeatureId.Vehicle);
             Toggle("countersteer_assist", s, d => d.Gameplay.CounterSteerAssist,
                 (d, v) => d.Gameplay.CounterSteerAssist = v, FeatureId.Vehicle);
+            Toggle("show_ghost", s, d => d.Gameplay.ShowGhost, (d, v) => d.Gameplay.ShowGhost = v, FeatureId.Ghost);
         }
 
         /// <summary>Unknown stored resolution falls back to the largest available mode that is not bigger than it.</summary>

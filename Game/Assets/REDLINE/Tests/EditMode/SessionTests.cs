@@ -78,6 +78,11 @@ namespace Redline.Tests
             Assert.That(result.IsNewRecord, Is.True);
             Assert.That(result.PersonalBest, Is.EqualTo(result.TotalScore));
             Assert.That(_vehicle.Frozen, Is.True);
+            Assert.That(result.Statistics.DistanceMeters, Is.EqualTo(100d / 3.6d * 5d).Within(1d));
+            Assert.That(result.Statistics.DriftSeconds, Is.InRange(4d, 5.02d));
+            Assert.That(result.Statistics.LongestDriftSeconds, Is.EqualTo(result.Statistics.DriftSeconds).Within(0.01));
+            Assert.That(result.Statistics.MaxDriftAngle, Is.EqualTo(40f));
+            Assert.That(_records[0].TrackNameKey, Is.EqualTo("test"));
         }
 
         [Test]

@@ -39,6 +39,12 @@ namespace Redline.UI
                 AddRow(item, sections.Page((int)item.Section));
             }
 
+            ValueRow devices = Instantiate(Context.Theme.valueRow, sections.Page((int)SettingsSection.Controls));
+            devices.name = "Devices";
+            devices.Bind(Context.Localization, "devices.title");
+            devices.Clicked += () => Context.Commands.GoTo(GameState.Devices);
+            _refresh.Add(() => devices.SetValue(Context.Localization.Get("devices.open")));
+
             // Rows are appended at runtime, so the header moves below the sliders first.
             bindingsHeader.SetAsLastSibling();
             foreach (ActionDefinition action in ActionCatalog.Actions)

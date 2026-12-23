@@ -2,31 +2,24 @@ using System;
 using Redline.Contracts;
 using Redline.Data;
 using UnityEngine;
-using UnityEngine.Audio;
 
 namespace Redline.Audio
 {
-    /// <summary>
-    /// Volume routing and interface sounds. The mixer is optional: until it exists, only the master volume
-    /// and interface sounds are active, and the other buses are disabled in the settings.
-    /// </summary>
+    /// <summary>Interface sounds and the volume settings of all buses.</summary>
     public sealed class UnityAudioService : IAudioService
     {
-        private const float SilenceDecibels = -80f;
-
         private readonly AudioSource _uiSource;
-        private readonly AudioMixer _mixer;
+        private readonly AudioBuses _buses;
         private readonly AudioClip[] _uiClips;
-        private float _uiVolume = 1f;
 
-        /// <param name="mixer">Mixer with exposed parameters EngineVolume, TyresVolume, EnvironmentVolume, MusicVolume.</param>
-        public UnityAudioService(AudioSource uiSource, AudioMixer mixer)
+        public UnityAudioService(AudioSource uiSource, AudioBuses buses)
         {
             _uiSource = uiSource != null ? uiSource : throw new ArgumentNullException(nameof(uiSource));
-            _mixer = mixer;
+            _buses = buses ?? throw new ArgumentNullException(nameof(buses));
             _uiSource.playOnAwake = false;
             _uiSource.spatialBlend = 0f;
             _uiSource.ignoreListenerPause = true;
+            _uiSource.outputAudioMixerGroup = buses.Group(AudioBus.Interface);
             _uiClips = new[]
             {
                 UiClickSynth.Create("UiNavigate", 1900f, 0.03f, 0.25f),
@@ -36,30 +29,14 @@ namespace Redline.Audio
             };
         }
 
-        public void ApplyVolumes(Data.AudioSettings settings)
-        {
-            AudioListener.volume = settings.Master;
-            _uiVolume = settings.Interface;
-            if (_mixer == null)
-            {
-                return;
-            }
-
-            _mixer.SetFloat("EngineVolume", ToDecibels(settings.Engine));
-            _mixer.SetFloat("TyresVolume", ToDecibels(settings.Tyres));
-            _mixer.SetFloat("EnvironmentVolume", ToDecibels(settings.Environment));
-            _mixer.SetFloat("MusicVolume", ToDecibels(settings.Music));
-        }
+        public void ApplyVolumes(Data.AudioSettings settings) => _buses.Apply(settings);
 
         public void PlayUi(UiSound sound)
         {
-            if (_uiVolume > 0f)
+            if (!_buses.IsMuted(AudioBus.Interface))
             {
-                _uiSource.PlayOneShot(_uiClips[(int)sound], _uiVolume);
+                _uiSource.PlayOneShot(_uiClips[(int)sound], _buses.Gain(AudioBus.Interface));
             }
         }
-
-        private static float ToDecibels(float volume) =>
-            volume <= 0.0001f ? SilenceDecibels : Mathf.Max(SilenceDecibels, 20f * Mathf.Log10(volume));
     }
 }

@@ -9,7 +9,7 @@ namespace Redline.Contracts
     /// so callers disable the matching function instead of showing invented data.
     /// </summary>
     public sealed class MissingSystem : IVehicleTelemetry, IDriftTelemetry, IVehicleController,
-        IVehicleCustomization, IVehicleTuning, ICameraController, ITrackProvider
+        IVehicleCustomization, IVehicleTuning, ICameraController, ITrackProvider, IRunLoader, IReplaySource, IReplayTarget
     {
         public static readonly MissingSystem Instance = new MissingSystem();
 
@@ -25,6 +25,8 @@ namespace Redline.Contracts
         public int Gear => 0;
         public bool HandbrakeEngaged => false;
         public DriftSample Sample => default;
+        public RunLoadState State => RunLoadState.Idle;
+        public float Progress => 0f;
         public string TrackId => string.Empty;
         public string NameKey => string.Empty;
         public float LengthMeters => 0f;
@@ -34,6 +36,7 @@ namespace Redline.Contracts
         // Commands to an absent system are intentionally ignored.
         public void SetControls(in VehicleControls controls) { }
         public void RequestShift(int direction) { }
+        public void SelectGear(int gear) { }
         public void ToggleHeadlights() { }
         public void Recover() { }
         public void ResetToStart() { }
@@ -44,5 +47,10 @@ namespace Redline.Contracts
         public void SetPhotoMode(bool enabled) { }
         public void Orbit(float deltaX, float deltaY) { }
         public void Zoom(float delta) { }
+        public void Begin() { }
+        public void Cancel() { }
+        public void Capture(out ReplayState state) => state = default;
+        public void Apply(in ReplayState state) { }
+        public void SetVisible(bool visible) { }
     }
 }

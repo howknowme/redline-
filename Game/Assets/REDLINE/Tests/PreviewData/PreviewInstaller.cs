@@ -14,15 +14,30 @@ namespace Redline.PreviewData
         [SerializeField] internal LocalizedText watermark;
 
         private PreviewVehicle _vehicle;
+        private PreviewReplay _replay;
+        private PreviewLoader _loader;
 
         private void Start()
         {
             watermark.Bind(root.Localization);
             _vehicle = new PreviewVehicle();
-            root.Systems.RegisterTrack(new PreviewTrack());
-            root.Systems.RegisterVehicle(_vehicle, _vehicle, _vehicle);
+            _replay = new PreviewReplay(_vehicle);
+            _loader = new PreviewLoader(Connect);
+            root.Systems.RegisterLoader(_loader);
         }
 
-        private void Update() => _vehicle.Advance(Time.deltaTime);
+        private void Connect()
+        {
+            root.Systems.RegisterTrack(new PreviewTrack());
+            root.Systems.RegisterVehicle(_vehicle, _vehicle, _vehicle);
+            root.Systems.RegisterReplay(_replay, _replay);
+        }
+
+        private void Update()
+        {
+            _loader.Advance(Time.unscaledDeltaTime);
+            _vehicle.Advance(Time.deltaTime);
+            _replay.Advance(Time.deltaTime);
+        }
     }
 }

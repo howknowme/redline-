@@ -42,7 +42,6 @@ namespace Redline.Input
             asset.AddControlScheme(ActionCatalog.KeyboardGroup)
                 .WithRequiredDevice("<Keyboard>").WithOptionalDevice("<Mouse>");
             asset.AddControlScheme(ActionCatalog.GamepadGroup).WithRequiredDevice("<Gamepad>");
-            asset.AddControlScheme(ActionCatalog.WheelGroup).WithRequiredDevice("<Joystick>");
             return asset;
         }
 

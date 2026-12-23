@@ -17,7 +17,7 @@ namespace Redline.Scoring
 
         /// <summary>Updates each metric independently.</summary>
         /// <returns>True when the total score is a new personal record.</returns>
-        public bool Submit(string trackId, in ScoreSummary summary, DateTime utcNow)
+        public bool Submit(string trackId, string trackNameKey, in ScoreSummary summary, DateTime utcNow)
         {
             if (string.IsNullOrEmpty(trackId))
             {
@@ -31,6 +31,7 @@ namespace Redline.Scoring
                 _records.Add(record);
             }
 
+            record.TrackNameKey = trackNameKey;
             record.BestDrift = Math.Max(record.BestDrift, summary.BestDrift);
             record.MaxCombo = Math.Max(record.MaxCombo, summary.MaxCombo);
             if (summary.TotalScore <= record.BestScore)
@@ -51,6 +52,7 @@ namespace Redline.Scoring
             for (int i = 0; i < records.Count; i++)
             {
                 TrackRecord record = records[i];
+                record.TrackNameKey ??= string.Empty;
                 record.BestScore = Math.Max(0, record.BestScore);
                 record.BestDrift = Math.Max(0, record.BestDrift);
                 record.MaxCombo = Math.Max(0, record.MaxCombo);

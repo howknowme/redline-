@@ -15,6 +15,10 @@ namespace Redline.UI
         [SerializeField] internal PauseScreen pause;
         [SerializeField] internal ResultsScreen results;
         [SerializeField] internal HudScreen hud;
+        [SerializeField] internal LoadingScreen loading;
+        [SerializeField] internal RecordsScreen records;
+        [SerializeField] internal DevicesScreen devices;
+        [SerializeField] internal ToastView toasts;
         [SerializeField] internal ConfirmDialog dialog;
         [SerializeField] internal TelemetryOverlay telemetry;
         [SerializeField] internal OrbitArea orbitArea;
@@ -27,15 +31,17 @@ namespace Redline.UI
         public HudScreen Hud => hud;
         public ConfirmDialog Dialog => dialog;
         public TelemetryOverlay Telemetry => telemetry;
+        public ToastView Toasts => toasts;
 
         public void Initialize(UiContext context, IInputProvider input)
         {
             _context = context;
             _input = input;
             context.Dialog = dialog;
-            dialog.Initialize(context.Localization);
+            dialog.Initialize(context.Localization, context.Theme);
+            toasts.Initialize();
             telemetry.Initialize(context);
-            foreach (UiScreen screen in new UiScreen[] { mainMenu, garage, settings, pause, results, hud })
+            foreach (UiScreen screen in new UiScreen[] { mainMenu, garage, settings, pause, results, hud, loading, records, devices })
             {
                 screen.Initialize(context);
             }
@@ -132,6 +138,9 @@ namespace Redline.UI
                 case GameState.Race: return hud;
                 case GameState.Paused: return pause;
                 case GameState.Results: return results;
+                case GameState.Loading: return loading;
+                case GameState.Records: return records;
+                case GameState.Devices: return devices;
                 default: return null;
             }
         }

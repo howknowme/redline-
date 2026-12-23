@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using Redline.App;
+using Redline.Audio;
 using Redline.Editor.Setup;
 using Redline.Localization;
 using Redline.PreviewData;
@@ -22,7 +23,7 @@ namespace Redline.Editor
         /// <summary>References that may stay empty.</summary>
         private static readonly HashSet<string> Optional = new HashSet<string>
         {
-            "AppRoot.mixer", "UiScreen.firstSelected", "RedlineButton.frame", "RedlineButton.marker",
+            "AppRoot.mixer", "AppRoot.vehicleSounds", "UiScreen.firstSelected", "RedlineButton.frame", "RedlineButton.marker",
         };
 
         [MenuItem("REDLINE/Validate Project", priority = 1)]
@@ -146,6 +147,7 @@ namespace Redline.Editor
             var rows = new OptionRow[]
             {
                 theme.sliderRow, theme.sliderRowWide, theme.dropdownRow, theme.toggleRow, theme.swatchRow, theme.bindingRow,
+                theme.valueRow,
             };
             CheckReferences(rows.Where(r => r != null).Select(r => r.gameObject), problems);
 
@@ -212,6 +214,28 @@ namespace Redline.Editor
             }
         }
 
+        /// <summary>A mixer is optional, but an assigned one must have every group and exposed volume.</summary>
+        private static void CheckMixer(AppRoot app, List<string> problems)
+        {
+            if (app == null || app.mixer == null)
+            {
+                return;
+            }
+
+            foreach (Data.AudioBus bus in AudioBuses.MixerBuses)
+            {
+                if (app.mixer.FindMatchingGroups(bus.ToString()).Length == 0)
+                {
+                    problems.Add("Audio mixer has no group " + bus + ".");
+                }
+
+                if (!app.mixer.GetFloat(AudioBuses.Parameter(bus), out _))
+                {
+                    problems.Add("Audio mixer does not expose the parameter " + AudioBuses.Parameter(bus) + ".");
+                }
+            }
+        }
+
         private static void CheckOpenScene(List<string> problems)
         {
             GameObject[] roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
@@ -221,6 +245,11 @@ namespace Redline.Editor
             }
 
             CheckReferences(roots, problems);
+            foreach (GameObject root in roots)
+            {
+                CheckMixer(root.GetComponentInChildren<AppRoot>(true), problems);
+            }
+
             int eventSystems = roots.Sum(r => r.GetComponentsInChildren<EventSystem>(true).Length);
             if (eventSystems != 1)
             {

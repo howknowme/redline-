@@ -5,6 +5,8 @@ using NUnit.Framework;
 using Redline.Contracts;
 using Redline.Data;
 using Redline.Garage;
+using Redline.Input.Model;
+using Redline.Progress;
 using Redline.SaveSystem;
 using Redline.Scoring;
 
@@ -53,6 +55,8 @@ namespace Redline.Tests
             {
                 GarageService.Sanitize(document.Garage);
                 RecordBook.Sanitize(document.Records);
+                ProgressService.Sanitize(document);
+                DeviceProfiles.Sanitize(document.Devices);
             }, () => _now, _log);
 
         private static SaveDocument Sample(JsonSaveService service)
@@ -218,6 +222,42 @@ namespace Redline.Tests
             Assert.That(loaded.Profile.CompletedRuns, Is.EqualTo(7));
             reader.Save(loaded);
             Assert.That(File.ReadAllText(Path.Combine(_folder, "save.v6.json")), Is.EqualTo(original));
+        }
+
+        [Test]
+        public void SaveWithoutLaterSectionsLoads()
+        {
+            JsonSaveService service = Create();
+            string json = new SaveSerializer(SaveDocument.CurrentVersion, Array.Empty<ISaveMigration>()).Serialize(Sample(service), _now);
+            var envelope = JObject.Parse(json);
+            var data = (JObject)envelope["data"];
+            data.Remove("history");
+            data.Remove("devices");
+            ((JObject)data["profile"]).Remove("achievements");
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(Main, Resign(envelope));
+
+            SaveDocument loaded = Create().Load();
+            Assert.That(loaded.Profile.CompletedRuns, Is.EqualTo(7));
+            Assert.That(loaded.Profile.Achievements, Is.Empty);
+            Assert.That(loaded.History, Is.Empty);
+            Assert.That(loaded.Devices.Profiles, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void EquipmentProfileSurvivesSaving()
+        {
+            JsonSaveService service = Create();
+            SaveDocument document = service.Load();
+            new DeviceProfiles(document.Devices).SetAxis(new AxisAssignment
+            {
+                Role = AxisRole.Brake, Device = "Pedals", Control = "rz", Low = 1f, High = -1f,
+            });
+            service.Save(document);
+            AxisAssignment axis = Create().Load().Devices.Profiles[0].Axes[0];
+            Assert.That(axis.Role, Is.EqualTo(AxisRole.Brake));
+            Assert.That(axis.Low, Is.EqualTo(1f));
+            Assert.That(axis.High, Is.EqualTo(-1f));
         }
 
         [Test]

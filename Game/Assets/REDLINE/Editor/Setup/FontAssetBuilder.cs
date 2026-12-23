@@ -60,7 +60,7 @@ namespace Redline.Editor.Setup
                 characters.Add(c);
             }
 
-            foreach (char c in new[] { DisplayFormatter.NoBreakSpace, DisplayFormatter.Minus, '×', '°', '—', '…' })
+            foreach (char c in new[] { DisplayFormatter.NoBreakSpace, DisplayFormatter.Minus, '×', '°', '—', '…', '·' })
             {
                 characters.Add(c);
             }

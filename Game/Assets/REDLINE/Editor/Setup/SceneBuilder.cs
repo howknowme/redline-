@@ -120,7 +120,11 @@ namespace Redline.Editor.Setup
             Nodes.Wire(ref router.results, screens.Results(canvas));
             Nodes.Wire(ref router.pause, screens.Pause(canvas));
             Nodes.Wire(ref router.settings, screens.Settings(canvas));
+            Nodes.Wire(ref router.records, screens.Records(canvas));
+            Nodes.Wire(ref router.devices, screens.Devices(canvas));
+            Nodes.Wire(ref router.loading, screens.Loading(canvas));
             Nodes.Wire(ref router.dialog, screens.Dialog(canvas));
+            Nodes.Wire(ref router.toasts, screens.Toasts(canvas));
             Nodes.Wire(ref router.telemetry, hud.Telemetry(canvas));
             Nodes.Wire(ref router.orbitArea, router.garage.GetComponentInChildren<OrbitArea>(true));
             return router;

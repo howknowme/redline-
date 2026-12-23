@@ -75,6 +75,19 @@ namespace Redline.Localization
                 + DecimalSeparator + (tenths % 10).ToString(CultureInfo.InvariantCulture);
         }
 
+        /// <summary>h:mm:ss for totals.</summary>
+        public string LongDuration(double seconds)
+        {
+            long total = seconds > 0d && seconds < 1e12 ? (long)seconds : 0;
+            return (total / 3600).ToString(CultureInfo.InvariantCulture) + ":"
+                + ((total / 60) % 60).ToString("00", CultureInfo.InvariantCulture) + ":"
+                + (total % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The English form is ISO: the order of day and month cannot be misread.</summary>
+        public string Date(DateTime local) =>
+            local.ToString(IsEnglish ? "yyyy'-'MM'-'dd" : "dd'.'MM'.'yyyy", CultureInfo.InvariantCulture);
+
         public string Distance(float meters, SpeedUnit unit)
         {
             bool miles = unit == SpeedUnit.MilesPerHour;
@@ -83,6 +96,8 @@ namespace Redline.Localization
         }
 
         public static float Speed(float kmh, SpeedUnit unit) => unit == SpeedUnit.MilesPerHour ? kmh * KmhToMph : kmh;
+
+        public string SpeedText(float kmh, SpeedUnit unit) => Decimal(Speed(kmh, unit), 0) + NoBreakSpace + SpeedUnitName(unit);
 
         public string SpeedUnitName(SpeedUnit unit) =>
             _localization.Get(unit == SpeedUnit.MilesPerHour ? "unit.mph" : "unit.kmh");

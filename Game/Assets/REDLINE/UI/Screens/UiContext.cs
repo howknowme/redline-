@@ -5,6 +5,7 @@ using Redline.Data;
 using Redline.Garage;
 using Redline.Input.Model;
 using Redline.Localization;
+using Redline.Progress;
 using Redline.Settings;
 
 namespace Redline.UI
@@ -26,7 +27,7 @@ namespace Redline.UI
     {
         public UiContext(UiTheme theme, ILocalizationService localization, IAudioService audio, GameStateMachine states,
             SettingsService settings, GarageService garage, IBindingService bindings, IScoringService scoring,
-            RuntimeSystems systems, IGameCommands commands)
+            RuntimeSystems systems, IGameCommands commands, ProgressService progress, DeviceProfiles equipment, IRigDevices rig)
         {
             Theme = theme != null ? theme : throw new ArgumentNullException(nameof(theme));
             Localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -39,6 +40,9 @@ namespace Redline.UI
             Scoring = scoring ?? throw new ArgumentNullException(nameof(scoring));
             Systems = systems ?? throw new ArgumentNullException(nameof(systems));
             Commands = commands ?? throw new ArgumentNullException(nameof(commands));
+            Progress = progress ?? throw new ArgumentNullException(nameof(progress));
+            Equipment = equipment ?? throw new ArgumentNullException(nameof(equipment));
+            Rig = rig ?? throw new ArgumentNullException(nameof(rig));
         }
 
         public UiTheme Theme { get; }
@@ -52,6 +56,9 @@ namespace Redline.UI
         public IScoringService Scoring { get; }
         public RuntimeSystems Systems { get; }
         public IGameCommands Commands { get; }
+        public ProgressService Progress { get; }
+        public DeviceProfiles Equipment { get; }
+        public IRigDevices Rig { get; }
         /// <summary>Set by the router before screens are initialized.</summary>
         public ConfirmDialog Dialog { get; internal set; }
     }

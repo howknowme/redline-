@@ -21,6 +21,7 @@ namespace Redline.UI
         [SerializeField] internal ToggleRow toggleRow;
         [SerializeField] internal SwatchRow swatchRow;
         [SerializeField] internal BindingRow bindingRow;
+        [SerializeField] internal ValueRow valueRow;
 
         public TMP_FontAsset Display => display;
         public TMP_FontAsset Text => text;

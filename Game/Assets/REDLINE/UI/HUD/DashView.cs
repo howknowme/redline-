@@ -1,5 +1,6 @@
 using Redline.Contracts;
 using Redline.Core;
+using Redline.Core.Motion;
 using Redline.Data;
 using Redline.Localization;
 using TMPro;
@@ -23,6 +24,7 @@ namespace Redline.UI
         private int _speed = int.MinValue;
         private int _gear = int.MinValue;
         private bool? _handbrake;
+        private SmoothedValue _shownSpeed;
 
         public void SetUnit(SpeedUnit unit, string unitName, string reverse, string neutral)
         {
@@ -34,10 +36,14 @@ namespace Redline.UI
             _gear = int.MinValue;
         }
 
-        public void Render(IVehicleTelemetry vehicle)
+        /// <summary>The first value after opening the HUD is shown without a run-up.</summary>
+        public void ResetMotion() => _shownSpeed.Reset();
+
+        public void Render(IVehicleTelemetry vehicle, float deltaTime)
         {
-            float converted = DisplayFormatter.Speed(MathUtil.Finite(vehicle.SpeedKmh), _unit);
-            int speed = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(converted)), 0, 999);
+            float target = Mathf.Abs(DisplayFormatter.Speed(MathUtil.Finite(vehicle.SpeedKmh), _unit));
+            float shown = _shownSpeed.Tick(target, UiTokens.Timing.SpeedRate, deltaTime);
+            int speed = Mathf.Clamp(Mathf.RoundToInt(shown), 0, 999);
             if (speed != _speed)
             {
                 _speed = speed;

@@ -30,7 +30,7 @@ namespace Redline.Data
 
     public readonly struct VehicleControls
     {
-        public VehicleControls(float throttle, float brake, float steering, float clutch, bool handbrake)
+        public VehicleControls(float throttle, float brake, float steering, float clutch, float handbrake)
         {
             Throttle = throttle;
             Brake = brake;
@@ -44,7 +44,8 @@ namespace Redline.Data
         /// <summary>-1 full left, 1 full right.</summary>
         public float Steering { get; }
         public float Clutch { get; }
-        public bool Handbrake { get; }
+        /// <summary>0 released, 1 fully pulled. A key or a button gives only these two values.</summary>
+        public float Handbrake { get; }
     }
 
     public readonly struct ScoreSnapshot

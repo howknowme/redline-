@@ -14,6 +14,7 @@ namespace Redline.Input
         private const float LookSpeed = 1.2f;
 
         private readonly InputActionAsset _asset;
+        private readonly RigReader _rig;
         private readonly KeyboardSteering _keyboardSteering = new KeyboardSteering();
         private readonly InputActionMap _gameplay;
         private readonly InputActionMap _ui;
@@ -28,14 +29,16 @@ namespace Redline.Input
         private readonly InputAction _look;
         private ControlSettings _settings = new ControlSettings();
         private InputDevice _drivingDevice;
+        private bool _rigConnected;
         private InputContext _wanted = InputContext.None;
         private bool _suspended;
         private int _resumeFrame = -1;
         private Vector2 _lookDelta;
 
-        public UnityInputProvider(InputActionAsset asset)
+        public UnityInputProvider(InputActionAsset asset, RigReader rig)
         {
             _asset = asset != null ? asset : throw new ArgumentNullException(nameof(asset));
+            _rig = rig ?? throw new ArgumentNullException(nameof(rig));
             _gameplay = asset.FindActionMap(ActionMaps.Gameplay, true);
             _ui = asset.FindActionMap(ActionMaps.UI, true);
             _global = asset.FindActionMap(ActionMaps.Global, true);
@@ -64,10 +67,13 @@ namespace Redline.Input
             _steerAxis.performed += RememberDevice;
             _steerLeft.performed += RememberDevice;
             _steerRight.performed += RememberDevice;
+            _rig.ShiftRequested += direction => ShiftRequested?.Invoke(direction);
+            _rig.GearSelected += gear => GearSelected?.Invoke(gear);
             InputSystem.onDeviceChange += OnDeviceChange;
         }
 
         public event Action<int> ShiftRequested;
+        public event Action<int> GearSelected;
         public event Action CameraRequested;
         public event Action RecoverRequested;
         public event Action HeadlightsRequested;
@@ -130,6 +136,7 @@ namespace Redline.Input
             if (Context != InputContext.Gameplay)
             {
                 _keyboardSteering.Reset();
+                _rigConnected = false;
                 Vehicle = default;
                 return;
             }
@@ -138,12 +145,22 @@ namespace Redline.Input
                 _settings.SteeringSensitivity, unscaledDeltaTime);
             float stick = AxisProcessor.Signed(ReadRawAxis(_steerAxis), _settings.StickDeadZone,
                 _settings.SteeringLinearity, _settings.SteeringSensitivity);
+            VehicleControls rig = _rig.Read(_settings.WheelRotationDegrees);
+            _rig.TickShifter(unscaledDeltaTime);
+            // All devices work together: the one that is pressed further wins.
             Vehicle = new VehicleControls(
-                AxisProcessor.Unsigned(_throttle.ReadValue<float>(), _settings.TriggerDeadZone),
-                AxisProcessor.Unsigned(_brake.ReadValue<float>(), _settings.TriggerDeadZone),
-                Mathf.Abs(stick) > Mathf.Abs(keys) ? stick : keys,
-                AxisProcessor.Unsigned(_clutch.ReadValue<float>(), _settings.TriggerDeadZone),
-                _handbrake.IsPressed());
+                Mathf.Max(Trigger(_throttle), rig.Throttle),
+                Mathf.Max(Trigger(_brake), rig.Brake),
+                Further(Further(keys, stick), rig.Steering),
+                Mathf.Max(Trigger(_clutch), rig.Clutch),
+                Mathf.Max(_handbrake.IsPressed() ? 1f : 0f, rig.Handbrake));
+
+            bool rigLost = _rigConnected && !_rig.IsConnected;
+            _rigConnected = _rig.IsConnected;
+            if (rigLost)
+            {
+                ActiveDeviceLost?.Invoke();
+            }
         }
 
         public void ReadLook(out float x, out float y, out float zoom)
@@ -158,6 +175,10 @@ namespace Redline.Input
             InputSystem.onDeviceChange -= OnDeviceChange;
             _asset.Disable();
         }
+
+        private static float Further(float a, float b) => Mathf.Abs(b) > Mathf.Abs(a) ? b : a;
+
+        private float Trigger(InputAction action) => AxisProcessor.Unsigned(action.ReadValue<float>(), _settings.TriggerDeadZone);
 
         private static void On(InputActionMap map, string id, Action handler) =>
             map.FindAction(id, true).performed += _ => handler();
@@ -184,6 +205,7 @@ namespace Redline.Input
         private void EnableContext(InputContext context)
         {
             Context = context;
+            _rig.ResetShifter();
             SetEnabled(_gameplay, context == InputContext.Gameplay);
             SetEnabled(_ui, context == InputContext.UI);
             SetEnabled(_global, context != InputContext.None);

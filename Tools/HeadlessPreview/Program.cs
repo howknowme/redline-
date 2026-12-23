@@ -5,14 +5,17 @@ using System.Linq;
 using System.Reflection;
 using Redline.App;
 using Redline.Core;
+using Redline.Data;
 using Redline.Editor;
 using Redline.Editor.Building;
 using Redline.Input.Model;
+using Redline.Replay;
 using Redline.UI;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 
 namespace HeadlessPreview
@@ -40,6 +43,7 @@ namespace HeadlessPreview
                 CheckSetup();
                 CheckGameScene();
                 CheckInteraction();
+                CheckEquipment();
                 var sizes = new[] { (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160) }
                     .Where(s => only == null || only == s.Item1 + "x" + s.Item2);
                 foreach ((int width, int height) in sizes)
@@ -243,6 +247,114 @@ namespace HeadlessPreview
             Console.WriteLine("Interaction: display rollback, language, key exchange, tuning and restart checked.");
         }
 
+        /// <summary>
+        /// Calibrates a virtual wheel through the screen and drives with it. It proves the code path, not the work
+        /// with real equipment.
+        /// </summary>
+        private static void CheckEquipment()
+        {
+            var wheel = new InputDevice { description = new InputDeviceDescription { product = "Virtual Wheel" } };
+            AxisControl steering = wheel.Add<AxisControl>("stick/x");
+            AxisControl pedal = wheel.Add<AxisControl>("z");
+            ButtonControl paddle = wheel.Add<ButtonControl>("button5");
+            ButtonControl third = wheel.Add<ButtonControl>("button13");
+            Open(RedlinePaths.PreviewScene, 1920, 1080, "ru");
+            Go(GameState.Settings);
+            Go(GameState.Devices);
+            Save("game_devices_none");
+            CheckReachable("devices without equipment");
+
+            InputSystem.Connected.Add(wheel);
+            InputSystem.RaiseDeviceChange(wheel, InputDeviceChange.Added);
+            pedal.Set(1f);
+            steering.Set(0.02f);
+            Step(0.2f);
+            DevicesScreen screen = _app.router.devices;
+            ValueRow[] rows = screen.GetComponentsInChildren<ValueRow>();
+            Calibrate(rows, "Steering", steering, 0.02f, -0.9f, 0.94f);
+            Calibrate(rows, "Throttle", pedal, 1f, -1f);
+            Listen(rows, "ShiftUp", paddle);
+            Listen(rows, "Gear3", third);
+            Save("game_devices_ready");
+            CheckReachable("devices");
+            Check(_app.Systems.IsFeatureAvailable(FeatureId.SteeringWheel), "a calibrated wheel is not available");
+
+            pedal.Set(0f);
+            steering.Set(0.94f);
+            Press(ActionMaps.UI, ActionIds.Cancel);
+            Step(0.5f);
+            Check(_app.States.Current == GameState.Settings, "the devices screen did not return to the settings");
+            Check(_app.router.Toasts.IsShown, "saving the profile is not reported");
+            Go(GameState.MainMenu);
+            StartRun();
+            var input = (Redline.Input.UnityInputProvider)typeof(AppRoot)
+                .GetField("_input", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_app);
+            int shifts = 0;
+            int gear = 0;
+            input.ShiftRequested += d => shifts += d;
+            input.GearSelected += g => gear = g;
+            paddle.Set(1f);
+            third.Set(1f);
+            Step(0.3f);
+            Check(Mathf.Abs(input.Vehicle.Throttle - 0.5f) < 0.05f, "an inverted pedal gives " + input.Vehicle.Throttle);
+            Check(input.Vehicle.Steering > 0.95f, "the wheel gives " + input.Vehicle.Steering);
+            Check(shifts == 1 && gear == 3, "shifter: " + shifts + ", gear " + gear);
+
+            InputSystem.Connected.Remove(wheel);
+            InputSystem.RaiseDeviceChange(wheel, InputDeviceChange.Removed);
+            Step(0.3f);
+            Check(_app.States.Current == GameState.Paused, "a lost wheel did not pause the run");
+            CollectErrors("equipment");
+            World.Stop();
+            Console.WriteLine("Equipment: a virtual wheel was calibrated and used. No real device was connected.");
+        }
+
+        private static void Calibrate(ValueRow[] rows, string name, AxisControl control, params float[] positions)
+        {
+            rows.First(r => r.name == name).button.OnSubmit(new BaseEventData(EventSystem.current));
+            foreach (float position in positions)
+            {
+                control.Set(position);
+                Step(0.3f);
+                Check(_app.router.dialog.IsOpen, "calibration of " + name + " stopped early");
+                if (position == positions[0])
+                {
+                    Save("game_calibration_" + name);
+                }
+
+                _app.router.dialog.confirmButton.OnSubmit(new BaseEventData(EventSystem.current));
+            }
+
+            Step(0.3f);
+            Check(!_app.router.dialog.IsOpen, "calibration of " + name + " did not finish");
+        }
+
+        private static void Listen(ValueRow[] rows, string name, ButtonControl control)
+        {
+            rows.First(r => r.name == name).button.OnSubmit(new BaseEventData(EventSystem.current));
+            Step(0.1f);
+            control.Set(1f);
+            Step(0.1f);
+            control.Set(0f);
+            Step(0.1f);
+        }
+
+        /// <summary>The preview loader needs about a second.</summary>
+        private static void StartRun(string image = null)
+        {
+            _app.Flow.StartRun();
+            Step(0.6f);
+            Check(_app.States.Current == GameState.Loading, "the loading screen did not open");
+            if (image != null)
+            {
+                Save(image);
+                CheckReachable("loading");
+            }
+
+            Step(1f);
+            Check(_app.States.Current == GameState.Race, "race did not start with preview data");
+        }
+
         /// <summary>The last item was chosen with the keyboard, so the list must have scrolled to it.</summary>
         private static void CheckInsideList(TMPro.TMP_Dropdown dropdown)
         {
@@ -298,6 +410,9 @@ namespace HeadlessPreview
                 Step(0.5f);
             }
 
+            Go(GameState.Devices);
+            Save(prefix + "devices");
+            Go(GameState.Settings);
             Go(GameState.MainMenu);
             _app.router.mainMenu.exitButton.OnSubmit(new BaseEventData(EventSystem.current));
             Step(0.5f);
@@ -305,8 +420,11 @@ namespace HeadlessPreview
             Press(ActionMaps.UI, ActionIds.Cancel);
             Step(0.5f);
 
-            _app.Flow.StartRun();
-            Check(_app.States.Current == GameState.Race, "race did not start with preview data");
+            Go(GameState.Records);
+            Save(prefix + "records_empty");
+            CheckReachable("empty records");
+            Go(GameState.MainMenu);
+            StartRun(prefix + "loading");
             Step(7.4f);
             Save(prefix + "hud");
             Press(ActionMaps.Global, ActionIds.Telemetry);
@@ -325,6 +443,22 @@ namespace HeadlessPreview
             Check(_app.States.Current == GameState.Results, "results did not open");
             Save(prefix + "results");
             CheckReachable("results");
+            Check(_app.router.Toasts.IsShown, "saving is not reported");
+            Check(_app.Replay.Last != null && _app.Replays.LoadBest(_app.Replay.Last.Header.TrackId) != null, "the replay was not stored");
+            Go(GameState.MainMenu);
+            Go(GameState.Records);
+            for (int tab = 0; tab < 4; tab++)
+            {
+                Save(prefix + "records_" + tab);
+                CheckReachable("records tab " + tab);
+                Press(ActionMaps.UI, ActionIds.NextTab);
+                Step(0.5f);
+            }
+
+            Go(GameState.MainMenu);
+            _app.Flow.StartRun();
+            Step(0.5f);
+            Check(_app.States.Current == GameState.Race && _app.Replay.HasGhost, "the second run has no ghost");
             CollectErrors(prefix + "run");
             World.Stop();
         }

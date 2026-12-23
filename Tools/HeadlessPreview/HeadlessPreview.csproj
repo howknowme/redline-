@@ -17,7 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs;Engine/*.cs;Packages/*.cs" />
-    <Compile Include="$(RedlineAssets)/UI/**/*.cs;$(RedlineAssets)/App/**/*.cs;$(RedlineAssets)/Audio/**/*.cs" />
+    <Compile Include="$(RedlineAssets)/UI/**/*.cs;$(RedlineAssets)/App/**/*.cs;$(RedlineAssets)/Audio/*.cs" />
     <Compile Include="$(RedlineAssets)/Editor/**/*.cs;$(RedlineAssets)/Input/*.cs;$(RedlineAssets)/Tests/PreviewData/**/*.cs" />
     <ProjectReference Include="../DotNet/src/*/*.csproj" />
     <PackageReference Include="SkiaSharp" Version="3.116.1" />
