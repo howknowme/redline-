@@ -1,0 +1,19 @@
+{
+  "name": "Redline.Audio",
+  "rootNamespace": "Redline.Audio",
+  "references": [
+    "Redline.Data",
+    "Redline.Contracts",
+    "Redline.Core",
+    "Redline.Audio.Model"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

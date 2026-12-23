@@ -1,0 +1,36 @@
+{
+  "name": "Redline.Tests.EditMode",
+  "rootNamespace": "Redline.Tests.EditMode",
+  "references": [
+    "Redline.Data",
+    "Redline.Contracts",
+    "Redline.Core",
+    "Redline.Localization",
+    "Redline.Settings",
+    "Redline.Garage",
+    "Redline.Scoring",
+    "Redline.SaveSystem",
+    "Redline.Replay",
+    "Redline.Progress",
+    "Redline.Audio.Model",
+    "Redline.Input.Model",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll",
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

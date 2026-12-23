@@ -1,0 +1,16 @@
+{
+  "name": "Redline.Contracts",
+  "rootNamespace": "Redline.Contracts",
+  "references": [
+    "Redline.Data"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

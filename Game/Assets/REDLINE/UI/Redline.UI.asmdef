@@ -1,0 +1,26 @@
+{
+  "name": "Redline.UI",
+  "rootNamespace": "Redline.UI",
+  "references": [
+    "Redline.Data",
+    "Redline.Contracts",
+    "Redline.Core",
+    "Redline.Localization",
+    "Redline.Settings",
+    "Redline.Garage",
+    "Redline.Scoring",
+    "Redline.Progress",
+    "Redline.Input.Model",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,44 @@
+# Unity
+Game/[Ll]ibrary/
+Game/[Tt]emp/
+Game/[Oo]bj/
+Game/[Bb]uild/
+Game/[Bb]uilds/
+Game/[Ll]ogs/
+Game/[Uu]ser[Ss]ettings/
+Game/[Mm]emoryCaptures/
+Game/[Rr]ecordings/
+Game/*.csproj
+Game/*.sln
+Game/*.slnx
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+.vsconfig
+
+# .NET tools
+Tools/**/bin/
+Tools/**/obj/
+Tools/**/out/
+TestResults/
+
+# IDE / OS
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.pem
+*.key
+.claude/settings.local.json
+
+# Python / Blender
+__pycache__/
+*.blend1

@@ -1,0 +1,21 @@
+{
+  "name": "Redline.Input",
+  "rootNamespace": "Redline.Input",
+  "references": [
+    "Redline.Data",
+    "Redline.Contracts",
+    "Redline.Core",
+    "Redline.Input.Model",
+    "UnityEngine.UI",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

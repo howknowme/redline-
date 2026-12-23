@@ -1,0 +1,13 @@
+<Project>
+  <!-- Mirrors Unity 6 limits: C# 9, .NET Standard 2.1 API surface, engine-free assemblies only. -->
+  <PropertyGroup>
+    <RedlineAssets>$(MSBuildThisFileDirectory)../../Game/Assets/REDLINE</RedlineAssets>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

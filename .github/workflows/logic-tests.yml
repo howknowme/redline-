@@ -1,0 +1,37 @@
+name: Logic and UI checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Windows is the target platform: file replacement and paths are checked there.
+  logic:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test Tools/DotNet/Redline.sln --nologo
+
+  # Stand-ins of the engine API, not Unity. See Documentation/UI_SYSTEM.md.
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project Tools/HeadlessPreview -- Tools/HeadlessPreview/out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interface-approximation
+          path: Tools/HeadlessPreview/out
+          if-no-files-found: ignore

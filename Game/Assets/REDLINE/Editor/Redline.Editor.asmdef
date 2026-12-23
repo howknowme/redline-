@@ -1,0 +1,36 @@
+{
+  "name": "Redline.Editor",
+  "rootNamespace": "Redline.Editor",
+  "references": [
+    "Redline.Data",
+    "Redline.Contracts",
+    "Redline.Core",
+    "Redline.Localization",
+    "Redline.Settings",
+    "Redline.Garage",
+    "Redline.Scoring",
+    "Redline.SaveSystem",
+    "Redline.Input.Model",
+    "Redline.Input",
+    "Redline.Audio",
+    "Redline.UI",
+    "Redline.App",
+    "Redline.PreviewData",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

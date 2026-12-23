@@ -1,0 +1,4 @@
+<linker>
+  <!-- Save data is created by Newtonsoft.Json through reflection, so IL2CPP must keep its members. -->
+  <assembly fullname="Redline.Data" preserve="all" />
+</linker>
