@@ -101,6 +101,7 @@ namespace HeadlessPreview
             int created = Nodes.CreatedCount;
             Check(created > 0, "setup created nothing");
             CollectErrors("first setup");
+            Check(File.Exists(RedlinePaths.MainScene), "setup did not create the game scene");
 
             // A manual change must survive the second run.
             EditorSceneManager.OpenScene(RedlinePaths.MainScene);

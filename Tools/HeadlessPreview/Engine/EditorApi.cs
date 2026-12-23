@@ -35,6 +35,7 @@ namespace UnityEditor.SceneManagement
         public static Scene NewScene(NewSceneSetup setup, NewSceneMode mode = NewSceneMode.Single)
         {
             Clear();
+            AssetDatabase.UnloadUnused();
             SceneManager.ActivePath = string.Empty;
             return SceneManager.GetActiveScene();
         }
@@ -138,7 +139,16 @@ namespace UnityEditor
 
     public static class EditorUtility
     {
-        public static void SetDirty(Object target) { }
+        public static void SetDirty(Object target)
+        {
+            if (target == null)
+            {
+                throw new ArgumentNullException(nameof(target));
+            }
+
+            AssetDatabase.Dirty.Add(target);
+        }
+
         public static void DisplayProgressBar(string title, string info, float progress) { }
         public static void ClearProgressBar() { }
     }
@@ -193,7 +203,49 @@ namespace UnityEditor
         public static event ImportPackageFailedCallback importPackageFailed;
 #pragma warning restore CS0067
 
-        public static void SaveAssets() { }
+        internal static readonly HashSet<Object> Dirty = new HashSet<Object>(ReferenceEqualityComparer.Instance);
+
+        public static void SaveAssets() => Dirty.Clear();
+
+        /// <summary>
+        /// Unity unloads saved assets on a scene change when only local variables refer to them: the old C# object
+        /// becomes null and the asset has to be loaded again. Prefabs refer to the theme, so it stays once they exist.
+        /// </summary>
+        internal static void UnloadUnused()
+        {
+            if (Assets.Values.Any(a => a is GameObject))
+            {
+                return;
+            }
+
+            var reloaded = new Dictionary<Object, Object>(ReferenceEqualityComparer.Instance);
+            foreach (string path in Assets.Keys.ToArray())
+            {
+                if (Assets[path] is ScriptableObject asset && !Dirty.Contains(asset))
+                {
+                    reloaded[asset] = Assets[path] = Cloner.Clone(asset, null, out _);
+                }
+            }
+
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            foreach (Object asset in Assets.Values.Where(a => a is ScriptableObject))
+            {
+                foreach (System.Reflection.FieldInfo field in asset.GetType().GetFields(flags))
+                {
+                    if (field.GetValue(asset) is Object value && reloaded.TryGetValue(value, out Object live))
+                    {
+                        field.SetValue(asset, live);
+                    }
+                }
+            }
+
+            foreach (Object old in reloaded.Keys)
+            {
+                old.IsDestroyed = true;
+            }
+        }
+
         public static void AddObjectToAsset(Object item, Object asset) { }
         public static string AssetPathToGUID(string path) => File.Exists(path) ? Guid(path) : string.Empty;
         public static Object[] LoadAllAssetsAtPath(string path) => new Object[] { new ScriptableObject() };

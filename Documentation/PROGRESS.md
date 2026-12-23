@@ -21,7 +21,7 @@
 | Звук: слои двигателя, турбина, шины, ветер, микшер | Код да, записей нет | PASS: расчёт слоёв. Воспроизведение: NOT TESTED |
 | `START_REDLINE.ps1` | Да | PASS: запуск на Windows 11 с `-NoOpen` 2026-12-23. Чтение `.claude.json` в PowerShell 5.1 исправлено, на Windows NOT TESTED. Открытие Unity: NOT TESTED |
 
-BLOCKED: для запуска Unity Editor нужна лицензия, в облаке её нет. Проект **не открывался в Unity**.
+Проект открыт в Unity 6000.3.10f1 на ПК владельца 2026-12-23: импорт и сборка кода PASS, первый setup и `Validate Project` FAIL (сцена не создана). Исправление проверено только в `Tools/HeadlessPreview`, в Unity NOT TESTED. В облаке Unity Editor недоступен: нужна лицензия.
 
 ## Как получены результаты
 - `dotnet test Tools/DotNet/Redline.sln`: 158 тестов, PASS также на ПК владельца (Windows 11, .NET SDK 11).

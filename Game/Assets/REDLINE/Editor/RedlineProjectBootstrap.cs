@@ -76,9 +76,9 @@ namespace Redline.Editor
                 EditorUtility.DisplayProgressBar("REDLINE", "Project settings", 0.1f);
                 bool restartNeeded = ProjectConfigurator.Configure();
                 EditorUtility.DisplayProgressBar("REDLINE", "Fonts and theme", 0.3f);
-                UiTheme theme = GetOrCreateTheme();
+                GetOrCreateTheme();
                 AssetDatabase.SaveAssets();
-                var scenes = new SceneBuilder(theme);
+                var scenes = new SceneBuilder();
                 EditorUtility.DisplayProgressBar("REDLINE", "Preview scene", 0.6f);
                 scenes.Build(RedlinePaths.PreviewScene, true);
                 EditorUtility.DisplayProgressBar("REDLINE", "Game scene", 0.8f);

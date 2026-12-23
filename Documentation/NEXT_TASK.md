@@ -4,7 +4,7 @@
 Подробности и состав работы: `LOCAL_HANDOFF.md`.
 
 1. `powershell -ExecutionPolicy RemoteSigned -File START_REDLINE.ps1 -NoOpen`. Если чего-то нет: `Tools\SetupDependencies.ps1` покажет план, с `-Install` спросит перед каждой установкой.
-2. Unity Hub > Add project from disk > папка `Game`. Версия `6000.3.10f1` или новее в ветке 6000.3 LTS. На ПК владельца стоит `6000.3.31f1`: выбрать её, а не 6000.7, согласиться на обновление и закоммитить новый `ProjectVersion.txt`.
+2. Unity Hub > Add project from disk > папка `Game`. Версия `6000.3.10f1` или новее в ветке 6000.3 LTS. На ПК владельца проект открыт в `6000.3.10f1`: 6000.7 не использовать.
 3. На вопрос о смене обработки ввода ответить Yes, редактор перезапустится.
 4. `REDLINE > Setup Project`. Меню само импортирует ресурсы TextMesh Pro, создаст настройки URP, шрифты, префабы и две сцены.
 5. `REDLINE > Validate Project`. Ожидается `Validation PASS`.

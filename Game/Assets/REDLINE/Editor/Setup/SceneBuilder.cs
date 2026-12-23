@@ -20,22 +20,22 @@ namespace Redline.Editor.Setup
         public const string AppName = "REDLINE App";
         public const string CanvasName = "REDLINE UI";
 
-        private readonly UiTheme _theme;
-
-        public SceneBuilder(UiTheme theme) => _theme = theme;
+        private UiTheme _theme;
 
         public void Build(string path, bool preview)
         {
             Scene scene = File.Exists(path)
                 ? EditorSceneManager.OpenScene(path, OpenSceneMode.Single)
                 : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Opening a scene unloads assets that only local variables refer to, so the theme is loaded after it.
+            _theme = RedlineProjectBootstrap.GetOrCreateTheme();
             BuildContents(preview);
             Directory.CreateDirectory(RedlinePaths.Scenes);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, path);
         }
 
-        internal void BuildContents(bool preview)
+        private void BuildContents(bool preview)
         {
             BuildCamera();
             InputSystemUIInputModule module = BuildEventSystem();
