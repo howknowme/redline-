@@ -1,0 +1,4 @@
+{"skill": "3d5867d2.583841df", "harness": "1.1", "name": "Баланс карты", "prompt": "Привет создай мне виджет для айфона в стиле моего айфона для того чтобы он транслировал баланс моей карточки из приложения moldincom bank",
+"look": {"level": 3, "style": "Pixel charge", "idea": "How much money is left on my card", "hero": "The balance; a pixel coin fills with the share left", "archetype": "level", "palette": "black, lavender, dark violet tiles", "type": "rounded, balance 34"},
+"hosts": [], "location": false, "settings": [], "connector": null, "input": true,
+"updates": [{"kind": "clock", "origin": "inferred", "every": 1440}]}
