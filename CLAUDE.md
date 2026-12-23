@@ -49,6 +49,7 @@ dotnet run --project Tools/HeadlessPreview -- out
 | Перед коммитом / конец этапа | `automated-code-review` / `project-handoff` |
 | Кадр, GC, Canvas | `performance-engineering` |
 | Сверка с макетом | `visual-quality-review` |
+| Справка по общим правилам UX (контраст, фокус, типографика) | `ui-ux-pro-max`. Только справочник: `References/DESIGN.md` и скиллы проекта важнее, его палитры, стили и веб-советы не применять |
 | Коммит, push, CI | `github-workflow` |
 | Длинная сессия | `token-efficiency` |
 
