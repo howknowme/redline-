@@ -22,7 +22,6 @@ namespace Redline.UI
             set { thickness = Mathf.Max(0.5f, value); SetVerticesDirty(); }
         }
 
-        public int PointCount => points.Count;
 
         public void SetPoints(IReadOnlyList<Vector2> normalized, bool isClosed)
         {

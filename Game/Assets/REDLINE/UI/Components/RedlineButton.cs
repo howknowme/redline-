@@ -39,9 +39,7 @@ namespace Redline.UI
         /// <summary>Raised when the button receives focus from any device.</summary>
         public event Action Focused;
 
-        public ButtonVariant Variant => variant;
         public TMP_Text Label => label;
-        public float FocusAmount => _focus.Value;
 
         /// <summary>Marks the tab whose section is open.</summary>
         public bool IsCurrent
