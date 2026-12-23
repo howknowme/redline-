@@ -30,13 +30,28 @@ powershell -ExecutionPolicy RemoteSigned -File START_REDLINE.ps1
 | Русский и английский | `Localization` |
 | Точки подключения будущих систем | `Contracts`, `Core/RuntimeSystems.cs` |
 
-Этап 2 добавил папки `Replay`, `Progress`, `Audio/Model`, экраны `LoadingScreen`, `RecordsScreen`, `DevicesScreen`, `ToastView`, файлы `Input/RigReader.cs` и `Input/UnityRigDevices.cs`, скрипт `START_REDLINE.ps1` и 7 скиллов. Полный список: `git diff --stat main`.
+Этап 2 добавил папки `Replay`, `Progress`, `Audio/Model`, экраны `LoadingScreen`, `RecordsScreen`, `DevicesScreen`, `ToastView`, файлы `Input/RigReader.cs` и `Input/UnityRigDevices.cs`, скрипт `START_REDLINE.ps1` и 7 скиллов. Полный список: pull request #1.
 
 ## Что проверено
 Таблица с результатами: `PROGRESS.md`. Коротко: логика - 158 тестов PASS; код собран с библиотеками Unity без ошибок; экраны проверены на заглушках. **Сам Unity Editor не запускался**, реальные устройства и звук не проверялись.
 
 ## Известные ошибки
 Известных падений нет. Ограничения и непроверенное: `KNOWN_ISSUES.md`.
+
+## Оставшиеся задачи на ПК
+Выполнять по порядку, следующий пункт начинать после завершения предыдущего.
+
+- [ ] Первый запуск: setup, `Validation PASS`, тесты EditMode и PlayMode. Шаги: `NEXT_TASK.md`.
+- [ ] Закоммитить `.meta`, сцены, префабы, настройки URP и `packages-lock.json`.
+- [ ] Сверить экраны с `References/REDLINE.png` в 1920×1080 и 3440×1440.
+- [ ] Проверить геймпад, смену режима монитора, руль, педали, ручник и КПП, если они есть.
+- [ ] Пробная сборка Windows x64 (IL2CPP).
+- [ ] Подключить MCP для Unity и Blender.
+- [ ] Физика и телеметрия на сером прототипе.
+- [ ] Камера, затем трасса и `IRunLoader`.
+- [ ] Модель автомобиля в Blender и внешний вид в гараже.
+- [ ] Запись повтора и призрак с настоящим автомобилем, экран просмотра повтора.
+- [ ] Записи звука, микшер, дым и размытие.
 
 ## Подключение будущих систем
 Контракты, единицы и примеры: `INTEGRATION.md`.
