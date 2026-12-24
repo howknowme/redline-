@@ -1,0 +1,11 @@
+Render/Frames/*
+Render/Draft/*
+Previews/Test/*
+Logs/*
+Backups/*
+Blender/rebuilt_*
+Blender/*.blend
+Final/*
+__pycache__/
+*.blend1
+!**/.gitkeep
