@@ -6,6 +6,8 @@ sc = bpy.context.scene; r = sc.render; e = sc.eevee
 r.resolution_x, r.resolution_y = cfg['size']; r.resolution_percentage = 100
 if cfg['profile'] == 'lite':      # for a GPU that runs out of memory
     e.taa_render_samples = 48; e.use_raytracing = False; e.volumetric_tile_size = '16'; e.shadow_pool_size = '256'
+if cfg['profile'] == 'cpu':       # software rendering on a machine without a GPU
+    e.use_raytracing = False; e.volumetric_tile_size = '16'; e.volumetric_samples = 32; r.motion_blur_shutter = .25
 if cfg.get('samples'): e.taa_render_samples = cfg['samples']
 if cfg.get('draft'):              # quick look at motion and editing
     e.use_raytracing = False; r.use_motion_blur = False; e.volumetric_tile_size = '16'; e.volumetric_samples = 32

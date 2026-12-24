@@ -10,3 +10,4 @@ __pycache__/
 *.blend1
 !**/.gitkeep
 Previews/*.mp4
+Render/Short/*

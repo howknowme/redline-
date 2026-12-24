@@ -149,5 +149,6 @@ for nm, v in (('Lift', (.992, .998, 1.012, 1)), ('Gamma', (1.0, 1.0, 1.0, 1)), (
 t.set(cb, next(s.name for s in cb.inputs if s.name == 'Image' or s.name == 'Color'), img); img = cb.outputs[0]
 if V5: t.n('NodeGroupOutput', {0: img})
 else: t.n('CompositorNodeComposite', {0: img}); t.n('CompositorNodeViewer', {0: img})
+for m in bpy.data.materials: m.use_transparent_shadow = False     # every caster is solid geometry; the transparent path makes shadows about 3x slower
 sc.frame_set(1)
 save('007_Final.blend')

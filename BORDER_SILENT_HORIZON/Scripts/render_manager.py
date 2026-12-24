@@ -2,7 +2,7 @@
   render_manager.py render  --blender <exe>     render the missing/broken frames, then build and verify the MP4
   render_manager.py video   --blender <exe>     only build and verify the MP4
   render_manager.py check                       only report the state of the frames
-Options: --profile normal|lite  --first 1 --last 720 --step 1 --size 1920x1080 --samples N --draft --frames-dir DIR --output FILE"""
+Options: --profile normal|lite|cpu  --ranges 1-60,145-204  --first 1 --last 720 --step 1 --size 1920x1080 --samples N --draft --frames-dir DIR --output FILE"""
 import argparse, datetime, glob, json, os, re, shutil, socket, struct, subprocess, sys, threading, time, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -129,11 +129,12 @@ def video(o):
             for k in o.wanted: f.write("file '" + frame(o, k).replace('\\', '/').replace("'", "'\\''") + f"'\nduration {o.step / FPS:.8f}\n")
             f.write("file '" + frame(o, o.wanted[-1]).replace('\\', '/').replace("'", "'\\''") + "'\n")      # concat needs the last file twice to keep its duration
         # finishing touches: soft vignette and fine film grain
-        vf = f'fps={FPS},vignette=angle=PI/7.5,noise=c0s=5:c0f=t+u,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'
+        fade = f'fade=t=out:st={n / FPS - 1:.3f}:d=0.95,' if o.ranges and o.wanted[-1] <= 690 else ''
+        vf = f'fps={FPS},vignette=angle=PI/7.5,noise=c0s={2 if o.ranges else 5}:c0f=t+u,{fade}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'
         r = subprocess.run([ff, '-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-vf', vf, '-frames:v', str(n * o.step), '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', tmp], capture_output=True, text=True, errors='replace')
         if r.returncode: log('FFmpeg failed:', r.stderr[-1500:]); ff = None
     if not ff:
-        if o.step != 1: log('ERROR: a stepped draft needs FFmpeg'); return False
+        if o.step != 1 or o.ranges: log('ERROR: a stepped draft or an edit list needs FFmpeg'); return False
         log('FFmpeg with libx264 not found, using the encoder built into Blender (no grain / vignette)')
         subprocess.run([o.blender, '-b', '--factory-startup', '--python', os.path.join(ROOT, 'Scripts', 'video_fallback.py'), '--', o.frames_dir, tmp, str(o.first), str(o.last)])
     if not os.path.exists(tmp): log('ERROR: the video was not created'); status(state='error', error='video not created'); return False
@@ -150,10 +151,10 @@ def verify(o, ff):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('mode', choices=['render', 'video', 'check']); a.add_argument('--blender', default='blender'); a.add_argument('--profile', default='normal', choices=['normal', 'lite'])
+    a = argparse.ArgumentParser(); a.add_argument('mode', choices=['render', 'video', 'check']); a.add_argument('--blender', default='blender'); a.add_argument('--profile', default='normal', choices=['normal', 'lite', 'cpu']); a.add_argument('--ranges', help='edit list such as 1-60,145-204')
     a.add_argument('--first', type=int, default=1); a.add_argument('--last', type=int, default=720); a.add_argument('--step', type=int, default=1); a.add_argument('--size', default='1920x1080'); a.add_argument('--samples', type=int); a.add_argument('--draft', action='store_true')
     a.add_argument('--frames-dir', default=os.path.join(ROOT, 'Render', 'Frames')); a.add_argument('--output', default=os.path.join(ROOT, 'Final', 'BORDER_SILENT_HORIZON_FINAL.mp4')); a.add_argument('--no-video', action='store_true')
-    o = a.parse_args(); o.size = [int(x) for x in o.size.split('x')]; o.wanted = list(range(o.first, o.last + 1, o.step)); o.frames_dir, o.output = os.path.abspath(o.frames_dir), os.path.abspath(o.output)
+    o = a.parse_args(); o.size = [int(x) for x in o.size.split('x')]; o.wanted = [f for p in o.ranges.split(',') for f in range(int(p.split('-')[0]), int(p.split('-')[1]) + 1)] if o.ranges else list(range(o.first, o.last + 1, o.step)); o.frames_dir, o.output = os.path.abspath(o.frames_dir), os.path.abspath(o.output)
     if o.mode == 'check': m = missing(o); print(f'{len(o.wanted) - len(m)}/{len(o.wanted)} frames are good; missing or damaged: {m[:20]}'); return 0
     lock = socket.socket()
     try: lock.bind(('127.0.0.1', 47315))
