@@ -21,6 +21,7 @@ try:
     print('[WORKER] GPU', gpu.platform.renderer_get(), gpu.platform.version_get(), flush=True)
 except Exception as x: print('[WORKER] GPU ?', x, flush=True)
 for f in cfg['frames']:
+    if cfg['profile'] == 'cpu' and 'fine_volume_from' in sc: k = f >= sc['fine_volume_from']; e.volumetric_tile_size = '8' if k else '16'; e.volumetric_samples = 112 if k else 32
     t = time.time(); sc.frame_set(f); tmp = os.path.join(part, f'frame_{f:04d}.png'); r.filepath = tmp
     bpy.ops.render.render(write_still=True)
     os.replace(tmp, os.path.join(cfg['out'], f'frame_{f:04d}.png')); print(f'[WORKER] frame {f} {time.time() - t:.2f}s', flush=True)

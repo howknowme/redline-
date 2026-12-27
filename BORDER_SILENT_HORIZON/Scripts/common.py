@@ -245,7 +245,9 @@ def frame_driver(owner, path, expr, idx=-1):
 
 
 def fcurves(idb):
-    act = idb.animation_data.action
+    ad = idb.animation_data; act = ad.action; slot = getattr(ad, 'action_slot', None)
+    if slot and getattr(act, 'layers', None):          # an object and its data may share one action in different slots
+        return [f for l in act.layers for s in l.strips for b in s.channelbags if b.slot_handle == slot.handle for f in b.fcurves]
     if hasattr(act, 'fcurves'):
         return list(act.fcurves)
     return [f for l in act.layers for s in l.strips for b in s.channelbags for f in b.fcurves]

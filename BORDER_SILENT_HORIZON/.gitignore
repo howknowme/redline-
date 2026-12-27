@@ -11,3 +11,5 @@ __pycache__/
 !**/.gitkeep
 Previews/*.mp4
 Render/Short/*
+Assets/Explosion/*
+Render/Checkpoint/*
