@@ -314,17 +314,24 @@ say('dust sprites', np_)
 IP, IR = car_pose(ROGUE, IMPACT); C = Vector((IP[0], IP[1], IP[2])); rc = fleet[ROGUE]; G = 9.81 / 24 ** 2 * .64          # film runs at 0.8 of real time after the hit
 for k in ('Body', 'Head', 'Tail', 'Stat', 'Glass'): visible(rc[k], [(1, IMPACT)])
 for w in rc['wheels']: visible(w[0], [(1, IMPACT)])
-vdir = os.path.join(PROJ, 'Assets', 'Explosion'); files = sorted(x for x in os.listdir(vdir) if x.endswith('.vdb')) if os.path.isdir(vdir) else []
-if files:
-    vol = bpy.data.volumes.new('Explosion'); vol.filepath = '//../Assets/Explosion/' + files[0]; vol.is_sequence = True; vol.frame_start = IMPACT + 1; vol.frame_duration = len(files); vol.frame_offset = 0; vol.sequence_mode = 'CLIP'
-    def boom(t):
-        A = lambda n: t.n('ShaderNodeAttribute', attribute_name=n).outputs['Fac']; D, T_, Gd = A('density'), A('temperature'), A('dust')
-        tot = t.math('ADD', t.math('MULTIPLY', D, 6.5), t.math('MULTIPLY', Gd, 1.6)); k = t.math('DIVIDE', t.math('MULTIPLY', Gd, 1.6), t.math('ADD', tot, .001)); col = t.mix(k, (.030, .027, .025, 1), (.50, .36, .24, 1))
-        heat = t.ramp(t.math('DIVIDE', T_, 2.1), [(0, (0, 0, 0)), (.10, (.10, .006, .001)), (.24, (.85, .10, .010)), (.45, (1., .26, .028)), (.75, (1., .48, .10)), (1, (1., .74, .34))])
-        st = t.math('MULTIPLY', t.math('POWER', t.math('MAXIMUM', t.math('SUBTRACT', T_, .16), 0.), 2.2), 15.)
-        return t.n('ShaderNodeVolumePrincipled', {'Color': col, 'Density': tot, 'Anisotropy': .25, 'Emission Color': heat, 'Emission Strength': st, 'Density Attribute': ''})
-    bm_ = bpy.data.materials.new('FX_Explosion'); bm_.use_nodes = True; t = NT(bm_.node_tree); t.n('ShaderNodeOutputMaterial', {'Volume': boom(t)}); vol.materials.append(bm_)
-    vo = add_obj('Explosion', vol, fx); vo.location = C + Vector((0, .6, .05)); vo.visible_shadow = True; visible(vo, [(IMPACT + 1, END)])
+fdir = os.path.join(PROJ, 'Assets', 'Explosion'); files = sorted(x for x in os.listdir(fdir) if x.startswith('fire_')) if os.path.isdir(fdir) else []      # made by fire_render.py
+SLABS = dict(S6=np.linspace(7.5, 23.5, 11), S7=np.linspace(40., 60., 6))                                                                                    # keep in step with fire_render.py
+for k in SLABS if files else ():
+    a, b = max(SHOT[k][0], IMPACT + 1), SHOT[k][1]; cam = bpy.data.objects['CAM_C_' + k]
+    for q, d in enumerate((SLABS[k][1:] + SLABS[k][:-1]) / 2):                                                                                            # one camera-facing card per depth slab, so scenery and debris sort correctly
+        im = bpy.data.images.load(os.path.join(fdir, f'fire_{k}_{q:02d}_{a:04d}.exr')); im.filepath = f'//../Assets/Explosion/fire_{k}_{q:02d}_{a:04d}.exr'; im.source = 'SEQUENCE'; im.alpha_mode = 'CHANNEL_PACKED'
+        def card(t):
+            n = t.n('ShaderNodeTexImage', image=im, extension='CLIP'); u = n.image_user; u.frame_start = a; u.frame_offset = a - 1; u.frame_duration = b - a + 1; u.use_auto_refresh = True
+            v = t.math('SUBTRACT', 1., n.outputs['Alpha']); return t.n('ShaderNodeAddShader', {0: t.n('ShaderNodeEmission', {0: n.outputs['Color'], 1: 1.}), 1: t.n('ShaderNodeBsdfTransparent', {0: t.n('ShaderNodeCombineColor', {0: v, 1: v, 2: v})})})
+        cm = material(f'FX_Fire_{k}_{q:02d}', card, haze=False); cm.surface_render_method = 'BLENDED'; me = bpy.data.meshes.new(f'FireCard_{k}_{q:02d}'); me.from_pydata([(-1, -.5625, 0), (1, -.5625, 0), (1, .5625, 0), (-1, .5625, 0)], [], [(0, 1, 2, 3)])
+        uv = me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', [0, 0, 1, 0, 1, 1, 0, 1]); me.materials.append(cm); o = add_obj(me.name, me, fx, cam); o.location = (0, 0, -d); o.visible_shadow = False
+        bs = Bake(o)
+        for f in range(a, b + 1): w = d * 18 / (CAM[k][2](f) if callable(CAM[k][2]) else CAM[k][2]); bs.put(f, 'scale', (w, w, 1))
+        bs.done(); visible(o, [(a, b)])
+# the cards cast no shadow; an invisible blob does it for the smoke
+bl = MB(); bl.lathe([(0, -1), (.55, -.83), (.90, -.42), (1, 0), (.88, .46), (.5, .86), (0, 1)], 'c_dark', seg=18); o = add_obj('SmokeShadow', bl.mesh('SmokeShadow', mats), fx); o.visible_camera = False; k = Bake(o)
+for f in range(IMPACT + 1, END + 1): t = f - IMPACT; R_ = 1.2 + 2.3 * (1 - math.exp(-t / 18)); k.put(f, 'location', (C.x, C.y + .6, C.z + 1.4 + 4.4 * (1 - math.exp(-t / 36)))); k.put(f, 'scale', (R_, R_, R_ * 1.05))
+k.done(); visible(o, [(IMPACT + 4, END)])
 # flash and fire light
 for name, hgt, pw in (('BlastLight', 2.6, 1.), ('BlastFill', 5.5, .35)):
     l = bpy.data.lights.new(name, 'POINT'); l.color = (1., .46, .15); l.shadow_soft_size = 1.2; l.use_shadow = name == 'BlastLight'; o = add_obj(name, l, lights); o.location = C + Vector((0, .5, hgt))
@@ -402,7 +409,7 @@ def scorch(t):
 scm = material('FX_Scorch', scorch); scm.surface_render_method = 'BLENDED'; m = MB(); N_ = 36; q = np.linspace(-4.6, 4.6, N_); C2 = C + Vector((0, 1.2, 0))
 m.add([(x, y, H(C2.x + x, C2.y + y) + .035) for y in q for x in q], [[j * N_ + i, j * N_ + i + 1, j * N_ + N_ + i + 1, j * N_ + N_ + i] for j in range(N_ - 1) for i in range(N_ - 1)], 's')
 o = add_obj('Scorch', m.mesh('Scorch', dict(s=scm)), fx); o.location = (C2.x, C2.y, 0); o.visible_shadow = False; visible(o, [(IMPACT + 3, END)])
-say('impact', len(files), 'vdb frames')
+say('impact', len(files), 'fire cards')
 
 # --- output -----------------------------------------------------------------------------------
 for m_ in bpy.data.materials: m_.use_transparent_shadow = False
@@ -414,5 +421,5 @@ for f in range(1, END + 1, 3):
     if w < a[1]: a[1] = round(float(w), 2); a[4:] = [('cable', wn, [round(float(c), 1) for c in P[wn]])]
 say('clearance', len(W_), worst)
 e = sc.eevee; e.volumetric_samples = 128; e.volumetric_end = 130; e.use_volumetric_shadows = True; e.volumetric_shadow_samples = 12
-bpy.data.orphans_purge(do_recursive=True); sc.frame_set(1); sc.name = 'BSH_Checkpoint'; sc['fine_volume_from'] = IMPACT + 1
+bpy.data.orphans_purge(do_recursive=True); sc.frame_set(1); sc.name = 'BSH_Checkpoint'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(PROJ, 'Blender', '008_Checkpoint.blend'), compress=True); say('008_Checkpoint.blend saved')
