@@ -1,4 +1,4 @@
-"""Fire and smoke solver for the explosion shot (numpy, numba, scipy). Writes one .npz per frame, npz_to_vdb.py turns them into OpenVDB.
+"""Fire and smoke solver for the explosion shot (numpy, numba, scipy). Writes one .npz per frame, fire_render.py turns them into image cards.
 explosion_sim.py <outdir> [frames] [scale]    Stable fluids, MacCormack scalars, spectral projection, vorticity confinement, burning fuel with gas expansion."""
 import sys, time, os
 import numpy as np, scipy.fft as sf

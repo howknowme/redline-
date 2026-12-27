@@ -411,6 +411,12 @@ m.add([(x, y, H(C2.x + x, C2.y + y) + .035) for y in q for x in q], [[j * N_ + i
 o = add_obj('Scorch', m.mesh('Scorch', dict(s=scm)), fx); o.location = (C2.x, C2.y, 0); o.visible_shadow = False; visible(o, [(IMPACT + 3, END)])
 say('impact', len(files), 'fire cards')
 
+# cameras for fire_render.py (run it once, then build again to pick the cards up)
+import json
+os.makedirs(fdir, exist_ok=True); sun_ = next(o for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'SUN'); cj = dict(origin=list(C + Vector((0, .6, .05))), sun=list(sun_.matrix_world.to_quaternion() @ Vector((0, 0, 1))), frames={})
+for f in range(IMPACT + 1, END + 1): sc.frame_set(f); c_ = sc.camera; cj['frames'][f] = dict(cam=c_.name, m=[list(q) for q in c_.matrix_world], lens=c_.data.lens)
+json.dump(cj, open(os.path.join(fdir, 'cameras.json'), 'w'))
+
 # --- output -----------------------------------------------------------------------------------
 for m_ in bpy.data.materials: m_.use_transparent_shadow = False
 worst = {}                                                                          # clearance report: drone to drone, drone to cable
