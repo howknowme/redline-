@@ -131,20 +131,40 @@ for i, car in enumerate(fleet):
 say('convoy animated')
 
 # --- drones ---------------------------------------------------------------------------
-dd = drone.make_master(dmats); slots = [drone.spawn(n, dd, dmats, collection(f'Drone_{n:02d}', fl))[0] for n in range(1, 13)]
-HERO, SCAN1, SCAN2 = 0, 5, 6; BLOCK = [1, 2, 3, 4, 11]
-PH = [(rnd.uniform(0, 6.28), rnd.uniform(.8, 1.2)) for _ in range(12)]
+NDR = 48; dd = drone.make_master(dmats); slots = [drone.spawn(n, dd, dmats, collection(f'Drone_{n:02d}', fl))[0] for n in range(1, NDR + 1)]
+HERO, SCAN1, SCAN2 = 0, 5, 6; BLOCK = [3, 1, 4, 2, 11]
+PH = [(rnd.uniform(0, 6.28), rnd.uniform(.8, 1.2)) for _ in range(NDR)]; JT = [[rnd.uniform(-1, 1) for _ in range(3)] for _ in range(NDR)]
 grid = [((i - 1) * 3.0 + (.75 if j % 2 == 0 else -.75), (1.5 - j) * 3.4) for j in range(4) for i in range(3)]
+
+
+def escort_pos(n, f):
+    """36 more drones in three streams: west of the power line, over the road, over the fence"""
+    q = n - 12; g, i = q % 3 - 1, q // 3; c, row = i % 3, i // 3; k = shot_of(f); j = JT[n]; jx, jy, jz = j[0] * .45, j[1] * 1.1, j[2] * .35
+    lane = {-1: -15.5 - 2.6 * c, 0: -6.2 + 2.3 * (c - 1), 1: 1.9 + 2.5 * c}[g] + jx; into = {-1: -math.pi / 2, 0: math.pi, 1: math.pi / 2}[g]
+    if k == 'S1':
+        y = car_y(0, f) - 7 + .16 * (f - 1); return (lane, y + jy + (-11 - 4.5 * row if g == 0 else 5 - 5.5 * row - 1.5 * c), (8.4 + .5 * row if g == 0 else 7. + .8 * c + .5 * row) + jz), 0.
+    if k in ('S2', 'S3', 'S4'):
+        e = ss(f - 2.2 * row - 1.2 * c, 61, 90)
+        if g == 0: p = (lane, 31 + 5 * row + jy, 4.4 + .9 * row + jz) if k == 'S2' else (lane, -13 - 8 * row + jy, 5.4 + .5 * c + jz)
+        else: p = (lane, 23 - 8 * row - 2.2 * c + jy, 4.0 + .85 * c + jz)
+        return (p[0], p[1] - 9 * (1 - e), p[2] + 4.5 * (1 - e)), into * e
+    if k in ('S5', 'S6'):
+        t = min(f, IMPACT); y = car_y(ROGUE, t); b = f - IMPACT; x = lane + (car_x(ROGUE, y) - car_x(ROGUE, 60.)) * (g == 0 and k == 'S5')
+        if b > 0: y += .66 * 7 * (1 - math.exp(-b / 7)) - 6. * ss(b, 2, 24)
+        z = (6.0 + .6 * row if k == 'S5' else 7.2 + .6 * row) if g == 0 else 4.4 + .9 * c + .4 * row
+        return (x, y + jy - (12 + 4.6 * row if g == 0 else 8 + 5.5 * row + 1.6 * c), z + jz + (2.2 * ss(b, 1, 20) if b > 0 else 0)), 0.
+    a = 2 * math.pi * q / 36 + .0045 * (f - 343); R_ = 15 + 3.4 * c; return (-6.2 + R_ * math.cos(a), 51 + R_ * math.sin(a), 12.4 + 1.5 * c + jz), a + math.pi
 
 
 def drone_pos(n, f):
     """returns location, heading (0 = +Y)"""
+    if n >= 12: (x, y, z), h = escort_pos(n, f); a, s = PH[n]; return (x + .10 * math.sin(f * .05 * s + a), y + .10 * math.sin(f * .043 * s + 2 * a), z + .08 * math.sin(f * .061 * s + a)), h
     k = shot_of(f); gx, gy = grid[n]; cx = -6.2
     if k == 'S1': y = car_y(0, f) - 7 + .16 * (f - 1); return (cx + gx, y + gy, 6.6 + .4 * math.sin(n) - .012 * f), 0.
     side = -1 if n % 2 else 1; hold = (cx + side * (2.9 + .3 * (n % 3)), 14.5 - 6.2 * (n - 5), 4.3 + .35 * (n % 3))
     if n in BLOCK or n == HERO:
         q = BLOCK.index(n) if n in BLOCK else 5; X = cx + (-3.0, -1.5, 0, 1.5, 3.0, -.75)[q]; Z = (2.1, 1.75, 1.55, 1.75, 2.1, 3.1)[q]; Y = 25.2 + .28 * abs(q - 2) if q < 5 else 25.6
-        if k == 'S2': e = ss(f - q * 1.5, 61, 92); p = (X * e + (cx + gx * 1.2) * (1 - e), Y * e + (22 + gy * .5) * (1 - e), Z * e + (6.4 + .35 * q) * (1 - e)); return p, math.pi * ss(f - q * 1.5, 70, 92)
+        if k == 'S2': e = ss(f - q * 1.5, 61, 92); p = (X * e + (cx + gx * 1.2) * (1 - e), Y * e + (22 + gy * .5) * (1 - e), Z * e + (6.4 + .35 * q) * (1 - e) + 2.6 * abs(q - 2) * e * (1 - e)); return p, math.pi * ss(f - q * 1.5, 70, 92)
         p, h = (X, Y, Z), math.pi
     else: p, h = hold, side * math.pi / 2
     if n == SCAN1 and k in ('S2', 'S3'):
@@ -165,9 +185,9 @@ def drone_pos(n, f):
         b = f - IMPACT; push = 2.2 * ss(b, 1, 16)
         if n == SCAN2: p, h = (-8.6, min(y - 9, 38.5) - push, 4.4 + push * .5), 0
         elif n == 7: p, h = (-3.6, min(y - 11, 37) - push, 5.4 + push * .5), 0
-        elif n in BLOCK: p, h = (cx + (p[0] - cx) * 1.7, 26., p[2] + 3.0), 0
+        elif n in BLOCK: p, h = (cx + (p[0] - cx) * 1.7, 26., p[2] + 1.0), 0
     if k == 'S7':
-        a = [(-10.5, 43), (-1.8, 44.5), (-12.2, 51), (-.6, 53)]
+        a = [(-10.5, 43), (-1.8, 44.5), (-15.6, 51), (-.6, 53)]
         if n in (SCAN2, 7, 8, 9): q = (SCAN2, 7, 8, 9).index(n); X, Y = a[q]; p, h = (X, Y, 6.2 + .7 * q + .010 * (f - 343)), math.atan2(-(cx - X), 51 - Y)
         elif n in BLOCK: q = BLOCK.index(n); p, h = (cx + (q - 2) * 2.6, 27 + abs(q - 2) * .9, 5.2 + .4 * abs(q - 2)), 0
     a, s = PH[n]; return (p[0] + .05 * math.sin(f * .05 * s + a), p[1] + .05 * math.sin(f * .043 * s + 2 * a), p[2] + .05 * math.sin(f * .061 * s + a)), h
@@ -292,7 +312,7 @@ say('dust sprites', np_)
 
 # --- impact -----------------------------------------------------------------------------
 IP, IR = car_pose(ROGUE, IMPACT); C = Vector((IP[0], IP[1], IP[2])); rc = fleet[ROGUE]; G = 9.81 / 24 ** 2 * .64          # film runs at 0.8 of real time after the hit
-for k in ('Body', 'Head', 'Tail', 'Stat'): visible(rc[k], [(1, IMPACT)])
+for k in ('Body', 'Head', 'Tail', 'Stat', 'Glass'): visible(rc[k], [(1, IMPACT)])
 for w in rc['wheels']: visible(w[0], [(1, IMPACT)])
 vdir = os.path.join(PROJ, 'Assets', 'Explosion'); files = sorted(x for x in os.listdir(vdir) if x.endswith('.vdb')) if os.path.isdir(vdir) else []
 if files:
@@ -386,6 +406,13 @@ say('impact', len(files), 'vdb frames')
 
 # --- output -----------------------------------------------------------------------------------
 for m_ in bpy.data.materials: m_.use_transparent_shadow = False
+worst = {}                                                                          # clearance report: drone to drone, drone to cable
+wires = [(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' and ('Wire' in o.name or 'Cable' in o.name or 'Line' in o.name) for v in o.data.vertices]; W_ = np.array(wires) if wires else np.zeros((1, 3)) - 999
+for f in range(1, END + 1, 3):
+    P = np.array([drone_pos(n, f)[0] for n in range(NDR) if n != HERO or f < IMPACT]); d = np.linalg.norm(P[:, None] - P[None], axis=2) + 99 * np.eye(len(P)); w = np.sqrt(((P[:, None] - W_[None]) ** 2).sum(2)).min(1); wn = int(w.argmin()); w = w.min(); k = shot_of(f); a = worst.setdefault(k, [99, 99, 99, 0]); q = np.unravel_index(d.argmin(), d.shape)
+    if d.min() < a[0]: a[0], a[2], a[3] = round(float(d.min()), 2), f, (int(q[0]), int(q[1]))
+    if w < a[1]: a[1] = round(float(w), 2); a[4:] = [('cable', wn, [round(float(c), 1) for c in P[wn]])]
+say('clearance', len(W_), worst)
 e = sc.eevee; e.volumetric_samples = 128; e.volumetric_end = 130; e.use_volumetric_shadows = True; e.volumetric_shadow_samples = 12
 bpy.data.orphans_purge(do_recursive=True); sc.frame_set(1); sc.name = 'BSH_Checkpoint'; sc['fine_volume_from'] = IMPACT + 1
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(PROJ, 'Blender', '008_Checkpoint.blend'), compress=True); say('008_Checkpoint.blend saved')

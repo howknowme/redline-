@@ -4,11 +4,11 @@ from common import *
 import drone, cars
 a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; W = int(a[2]) if len(a) > 2 else 960
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-t0 = time.time(); mats = {**drone.drone_materials(), **cars.car_materials()}; data = cars.make_cars(mats)
+t0 = time.time(); mats = {**drone.drone_materials(), **cars.car_materials()}; shots = a[1].split(',') if len(a) > 1 else []; only = ({dict(p='pickup', h='hauler').get(k[0], 'wagon') for k in shots} | ({'wagon'} if 'wheel' in shots else set())) or None; data = cars.make_cars(mats, only)
 print('[CAR] build', round(time.time() - t0, 1), {k: {n: sum(len(p.vertices) - 2 for p in m.polygons) for n, m in d.items()} for k, d in data.items()})
 col = collection('Cars')
 for i, (k, x, c) in enumerate((('wagon', 0, (.50, .52, .53, 1)), ('pickup', 6, (.23, .20, .13, 1)), ('hauler', 13, (.62, .20, .035, 1)), ('wagon', -6, (.018, .019, .022, 1)))):
-    cars.spawn_car(i, k, data, col, c)['root'].location.x = x
+    if k in data: cars.spawn_car(i, k, data, col, c)['root'].location.x = x
 m = MB(); m.rbox(200, 200, .1, 'g', T(0, 0, -.05), 0); add_obj('g', m.mesh('g', dict(g=material('g', lambda t: t.n('ShaderNodeBsdfPrincipled', {'Base Color': (.16, .12, .085, 1), 'Roughness': .8})))), col)
 import env; env.sky(sc)
 sun = bpy.data.lights.new('Sun', 'SUN'); sun.energy = 8; sun.color = (1, .60, .31); sun.angle = .016; so = add_obj('Sun', sun, col); so.rotation_euler = SUN.to_track_quat('Z', 'Y').to_euler()
