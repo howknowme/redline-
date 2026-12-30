@@ -88,7 +88,13 @@ def apply(ob):
 def join(name, obs, origin=None, c='Car'):
     """Apply and merge into one object with a meaningful pivot."""
     obs = [o for o in obs if o is not None]
-    for o in obs: apply(o)
+    dg = bpy.context.evaluated_depsgraph_get()                     # one evaluation for the whole batch
+    new = [bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg) for o in obs]
+    for o, me in zip(obs, new):
+        old = o.data; o.modifiers.clear(); o.data = me; me.transform(o.matrix_basis)
+        if o.matrix_basis.determinant() < 0: me.flip_normals()
+        o.matrix_basis = Matrix()
+        if old.users == 0: bpy.data.meshes.remove(old)
     with bpy.context.temp_override(active_object=obs[0], object=obs[0], selected_objects=obs, selected_editable_objects=obs):
         if len(obs) > 1: bpy.ops.object.join()
     o = obs[0]; o.name = name; o.data.name = name
@@ -334,11 +340,13 @@ SPEC = {
     'GaugeRed':     ((.80, .03, .01), .0, .5, dict(emit=((1, .08, .02), .8))),
     'LcdAmber':     ((.10, .035, .0), .0, .2, dict(emit=((1, .42, .05), .7))),
     'LcdGreen':     ((.0, .06, .035), .0, .2, dict(emit=((.1, .95, .55), .45))),
+    'PlateWhite':   ((.72, .72, .70), .0, .38, {}),
+    'PlateInk':     ((.01, .06, .03), .0, .42, {}),
     'Frit':         ((.006, .006, .007), .0, .22, {}),
     'Seal':         ((.012, .012, .013), .0, .62, {}),
     'Mirror':       ((.92, .93, .94), 1., .015, {}),
     'Lens':         ((.9, .93, .96), .0, .01, dict(glass=1, alpha=.06)),
-    'LampAtlas':    ((1, 1, 1), .0, .22, dict(coat=1, coat_r=.03, image='lamps.png', emit=((1, 1, 1), .25))),
+    'LampAtlas':    ((1, 1, 1), .0, .22, dict(coat=1, coat_r=.03, image='lamps.png', emit=((1, 1, 1), .10))),
 }
 IMAGES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'source')
 
@@ -360,7 +368,8 @@ def mat(name):
         out = next(n for n in N if n.type == 'OUTPUT_MATERIAL')
         tr = N.new('ShaderNodeBsdfTransparent'); tint = tuple((1 - x['alpha']) * (1 - x['alpha'] * (1 - min(1, c / max(max(base), .001)))) for c in base); tr.inputs[0].default_value = (*[max(0, min(1, t)) for t in tint], 1)
         gl = N.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = rough
-        fr = N.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.6
+        fr = N.new('ShaderNodeFresnel'); ge = N.new('ShaderNodeNewGeometry'); io = N.new('ShaderNodeMix'); io.inputs[2].default_value = 1.52; io.inputs[3].default_value = 1 / 1.52
+        L.new(ge.outputs['Backfacing'], io.inputs[0]); L.new(io.outputs[0], fr.inputs[0])      # thin pane: same reflection from both sides
         mx = N.new('ShaderNodeMixShader'); L.new(fr.outputs[0], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(gl.outputs[0], mx.inputs[2])
         L.new(mx.outputs[0], out.inputs[0]); m['veloce_glass'] = x['alpha']
         b.inputs['Alpha'].default_value = x['alpha']
@@ -385,7 +394,7 @@ def _paint(N, L, b, base, metal, rough, flake):
     deep = node('ShaderNodeMix', data_type='RGBA'); deep.inputs[6].default_value = (*[min(1, c * 1.22 + .004) for c in base], 1); deep.inputs[7].default_value = (*[c * .34 for c in base], 1); L.new(lw.outputs['Facing'], deep.inputs[0])
     vo = node('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 1500; L.new(tc.outputs['Object'], vo.inputs['Vector']); sub = node('ShaderNodeVectorMath', operation='SUBTRACT'); sub.inputs[1].default_value = (.5, .5, .5); L.new(vo.outputs['Color'], sub.inputs[0])
     sc = node('ShaderNodeVectorMath', operation='SCALE'); sc.inputs['Scale'].default_value = flake; L.new(sub.outputs[0], sc.inputs[0]); ge = node('ShaderNodeNewGeometry'); add = node('ShaderNodeVectorMath', operation='ADD'); L.new(ge.outputs['Normal'], add.inputs[0]); L.new(sc.outputs[0], add.inputs[1]); nn = node('ShaderNodeVectorMath', operation='NORMALIZE'); L.new(add.outputs[0], nn.inputs[0]); L.new(nn.outputs[0], b.inputs['Normal'])
-    wn = node('ShaderNodeSeparateColor'); L.new(vo.outputs['Color'], wn.inputs[0]); sp = node('ShaderNodeMapRange'); sp.inputs[1].default_value = .72; sp.inputs[4].default_value = .55; L.new(wn.outputs[2], sp.inputs[0]); gl = node('ShaderNodeMix', data_type='RGBA'); gl.inputs[7].default_value = (*[min(1, c * 1.7 + .10) for c in base], 1); L.new(sp.outputs[0], gl.inputs[0]); L.new(deep.outputs[2], gl.inputs[6]); L.new(gl.outputs[2], b.inputs['Base Color'])
+    wn = node('ShaderNodeSeparateColor'); L.new(vo.outputs['Color'], wn.inputs[0]); sp = node('ShaderNodeMapRange'); sp.inputs[1].default_value = .72; sp.inputs[4].default_value = .55; L.new(wn.outputs[2], sp.inputs[0]); gl = node('ShaderNodeMix', data_type='RGBA'); gl.inputs[7].default_value = (*[min(1, c * 1.9 + .018) for c in base], 1); L.new(sp.outputs[0], gl.inputs[0]); L.new(deep.outputs[2], gl.inputs[6]); L.new(gl.outputs[2], b.inputs['Base Color'])
     b.inputs['Metallic'].default_value = metal; n1 = node('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 7; mr = node('ShaderNodeMapRange'); mr.inputs[3].default_value = rough * .9; mr.inputs[4].default_value = rough * 1.12; L.new(tc.outputs['Object'], n1.inputs['Vector']); L.new(n1.outputs[0], mr.inputs[0]); L.new(mr.outputs[0], b.inputs['Roughness'])
     pe = node('ShaderNodeTexNoise'); pe.inputs['Scale'].default_value = 210; pe.inputs['Detail'].default_value = 1; L.new(tc.outputs['Object'], pe.inputs['Vector']); bp = node('ShaderNodeBump'); bp.inputs['Strength'].default_value = .05; bp.inputs['Distance'].default_value = .0006; L.new(pe.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Coat Normal'])
     b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .028; b.inputs['Coat IOR'].default_value = 1.5

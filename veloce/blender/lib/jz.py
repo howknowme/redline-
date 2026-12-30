@@ -10,7 +10,13 @@ AX = Ry(math.pi / 2) @ Rz(math.pi / 2)            # outline (y, z) extruded alon
 
 
 class Eng:
-    def __init__(e, o): e.O = Vector(o); e.out = []
+    def __init__(e, o): e.O = Vector(o); e.out = []; e.marks = []
+    def mark(e, name): e.marks.append((len(e.out), name))
+    def split(e):
+        """{part: objects} by the marks set while building."""
+        d = {}; M = e.marks + [(len(e.out), '')]
+        for (a, n), (b, _) in zip(M, M[1:]): d.setdefault(n, []).extend(e.out[a:b])
+        return d
     def p(e, x, y, z): return e.O + Vector((x, y, z))
     def add(e, *obs): e.out += obs; return obs[0]
     def box(e, size, c, m, b=.003, rot=(0, 0, 0), seg=2): return e.add(bl.box('Block', size, e.p(*c), m, b, rot, seg))
@@ -130,7 +136,6 @@ def engine(o, hi=True):
     e.loom([(.35, -.09, .33), (.26, -.093, .365), (.0, -.094, .372), (-.25, -.094, .362), (-.30, -.12, .30), (-.33, -.18, .24)], .009, plugs=[((x + .018, -.105, .350), (0, -1, -.6)) for x in xs]); e.loom([(.26, -.093, .365), (.33, -.02, .385), (.42, .0, .40), (.50, -.05, .40)], .011)
     for x in xs: e.tube([(x + .018, -.096, .366), (x + .02, -.118, .350), (x + .004, -.146, .322)], .0032, 'Loom', 8, 4)
     e.tube([(-.10, -.118, -.02), (-.11, -.155, .12), (-.12, -.150, .30), (-.12, -.150, .375)], .0045, 'Steel', 10, 6); e.add(bl.lathe('Dip_Handle', [(.008, -.003), (.014, -.003), (.014, .003), (.008, .003)], 'Yellow', 20, closed=True)); e.out[-1].matrix_basis = Tr(e.p(-.12, -.150, .390)) @ Rx(math.pi / 2)
-    for x in (-.16, .16): e.box((.040, .012, .034), (x, .0, .403 - .015), 'Zinc', .003) if False else None
     # mounts
     for s in (1, -1): e.box((.075, .070, .040), (-.02, s * .150, -.030), 'CastAlu', .006); e.lathe([(0, -.030), (.030, -.030), (.036, -.010), (.036, .010), (.030, .030), (0, .030)], (-.02, s * .200, -.045), (0, s * .5, -1), 'Hose', 28)
     return e.out
@@ -145,26 +150,27 @@ def bl_grow(poly, d):
 
 def bay(o, hi=True):
     """Everything bolted to the shell around the engine."""
-    e = Eng(o); R = -.655                                        # radiator plane
-    core = Tr(e.p(R, 0, .10)) @ Ry(math.radians(-10)); q = bl.box('Core', (.030, .640, .40), (0, 0, 0), 'Mesh', .002); q.matrix_basis = core; e.out.append(q)
+    e = Eng(o); e.mark('Cooling'); R = -.655                                        # radiator plane
+    core = Tr(e.p(R, 0, .045)) @ Ry(math.radians(-10)); q = bl.box('Core', (.030, .640, .40), (0, 0, 0), 'Mesh', .002); q.matrix_basis = core; e.out.append(q)
     for i in range(46 if hi else 24): q = bl.box('Fin', (.034, .632, .0016), (0, 0, 0), 'Aluminium', 0); q.matrix_basis = core @ Tr(0, 0, -.192 + i * .384 / (45 if hi else 23)); e.out.append(q)
     for i in range(41): q = bl.box('Tube', (.031, .0022, .392), (0, 0, 0), 'Aluminium', 0); q.matrix_basis = core @ Tr(0, -.312 + i * .0156, 0); e.out.append(q)
-    for z in (.215, -.215): q = bl.box('Tank', (.052, .66, .044), (0, 0, 0), 'BlackPlastic', .010, seg=3); q.matrix_basis = core @ Tr(0, 0, z); e.out.append(q); e.out += [bl.box('Tank_Rib', (.054, .004, .040), (0, 0, 0), 'BlackPlastic', .001) for _ in range(0)]
+    for z in (.215, -.215): q = bl.box('Tank', (.052, .66, .044), (0, 0, 0), 'BlackPlastic', .010, seg=3); q.matrix_basis = core @ Tr(0, 0, z); e.out.append(q)
     q = bl.lathe('Rad_Cap', [(0, .016), (.022, .016), (.026, .010), (.026, .002), (.018, 0), (.018, -.02), (0, -.02)], 'Zinc', 28); q.matrix_basis = core @ Tr(.004, -.20, .242); e.out.append(q)
     sh = bl.lathe('Fan_Shroud', [(.205, .030), (.212, .030), (.212, -.045), (.26, -.055), (.26, -.062), (.205, -.052)], 'BlackPlastic', 64, closed=True); sh.matrix_basis = core @ Tr(.062, .020, -.015) @ bl.axis_mat('x'); e.out.append(sh); q = bl.box('Shroud_Back', (.004, .62, .40), (0, 0, 0), 'BlackPlastic', .002); q.matrix_basis = core @ Tr(.020, 0, 0); e.out.append(q)
-    e.add(bl.sweep('Core_Support', bl.spline([e.p(R + .03, -.62, .285), e.p(R + .005, -.36, .335), e.p(R, 0, .345), e.p(R + .005, .36, .335), e.p(R + .03, .62, .285)], 7), rounded([(-.028, -.014), (.028, -.014), (.028, .014), (-.028, .014)], .005, 4), 'BodyShade')); e.box((.05, .10, .035), (R + .006, 0, .366), 'Zinc', .004); e.box((.03, .02, .03), (R + .006, 0, .390), 'BlackGloss', .004)
+    e.mark('Chassis'); e.add(bl.sweep('Core_Support', bl.spline([e.p(R + .05, -.60, .225), e.p(R + .005, -.36, .272), e.p(R, 0, .288), e.p(R + .005, .36, .272), e.p(R + .05, .60, .225)], 7), rounded([(-.028, -.014), (.028, -.014), (.028, .014), (-.028, .014)], .005, 4), 'BodyShade')); e.box((.05, .10, .035), (R + .006, 0, .306), 'Zinc', .004); e.box((.03, .02, .03), (R + .006, 0, .324), 'BlackGloss', .004)
     for s in (1, -1):
         # strut towers with caps, rails along the wings
         e.add(bl.loft('Tower', [[e.p(-.06 + r * math.cos(a), s * (.455 + dy) + r * .92 * math.sin(a), z) for a in (2 * math.pi * i / 28 for i in range(28))] for r, z, dy in ((.165, -.02, .04), (.150, .20, .03), (.128, .325, .01), (.118, .352, 0), (.098, .360, 0))], 'BodyShade', 0)); bl.shade(e.out[-1], 40)
         e.lathe([(0, .030), (.018, .030), (.026, .020), (.050, .012), (.062, .004), (.062, -.004), (0, -.004)], (-.06, s * .455, .364), 'z', 'BlackPlastic', 40); e.out += bolt_ring(e.p(-.06, s * .455, .362), .080, 3, 'z', .008, 'Zinc')
-        e.add(bl.sweep('Wing_Rail', bl.spline([e.p(-.60, s * .60, .275), e.p(-.35, s * .605, .345), e.p(0, s * .610, .405), e.p(.35, s * .600, .445), e.p(.50, s * .590, .455)], 7), rounded([(-.040, -.020), (.040, -.020), (.034, .014), (-.034, .014)], .006, 4), 'BodyShade'))
-        for i in range(6): e.bolt((-.50 + .19 * i, s * .606, .315 + .150 * min(1, i / 4)), 'z', .0055, 'Zinc')
+        e.add(bl.sweep('Wing_Rail', bl.spline([e.p(-.60, s * .60, .215), e.p(-.35, s * .605, .315), e.p(0, s * .610, .405), e.p(.35, s * .600, .445), e.p(.50, s * .590, .455)], 7), rounded([(-.040, -.020), (.040, -.020), (.034, .014), (-.034, .014)], .006, 4), 'BodyShade'))
+        for i in range(6): e.bolt((-.50 + .19 * i, s * .606, .285 + .175 * min(1, i / 4)), 'z', .0055, 'Zinc')
         e.add(bl.sweep('Front_Rail', bl.spline([e.p(-.78, s * .43, -.01), e.p(-.40, s * .42, -.02), e.p(.0, s * .40, -.04), e.p(.45, s * .37, -.08)], 7), rounded([(-.030, -.050), (.030, -.050), (.030, .050), (-.030, .050)], .008, 4), 'BodyShade'))
     # tower brace over the engine
     e.add(bl.sweep('Tower_Brace', bl.spline([e.p(-.05, -.45, .378), e.p(.02, -.30, .400), e.p(.05, 0, .405), e.p(.02, .30, .400), e.p(-.05, .45, .378)], 9), bl.circ(.0125, 20, .009), 'BlackGloss'))
     # firewall with sound deadener, cowl drain, grommets
     e.add(bl.extrude('Firewall', rounded([(-.70, -.10), (.70, -.10), (.70, .43), (.45, .465), (0, .48), (-.45, .465), (-.70, .43)], .03), .006, 'BodyShade', Tr(e.p(.545, 0, 0)) @ AX, .002)); e.add(bl.extrude('Deadener', rounded([(-.40, .0), (.36, .0), (.38, .36), (.10, .42), (-.30, .42), (-.42, .34)], .05), .018, 'Felt', Tr(e.p(.530, 0, 0)) @ AX, .006))
     for y, z in ((.12, .38), (.07, .36), (-.05, .40)): e.lathe([(0, .012), (.018, .012), (.024, .004), (.024, -.004), (0, -.004)], (.520, y, z), (-1, 0, 0), 'Hose', 24)
+    e.mark('Ancillaries')
     # brake booster, master cylinder with reservoir and lines (right-hand drive)
     e.lathe([(0, .055), (.050, .055), (.085, .040), (.112, .014), (.116, .004), (.116, -.004), (.108, -.018), (.080, -.045), (0, -.050)], (.450, .400, .300), (-1, 0, 0), 'BlackGloss', 56); e.cyl(.021, .130, (.335, .400, .300), 'CastAlu', 'x', 28, .004); e.add(bl.loft('Reservoir', [[e.p(.34 + x * w, .400 + y * w, z) for x, y in ((-.052, -.026), (.052, -.026), (.052, .026), (-.052, .026))] for z, w in ((.326, .85), (.334, 1), (.378, 1), (.388, .9))], 'TankWhite', 0)); bl.bevel(e.out[-1], .006, 3, 25); e.lathe([(0, .018), (.022, .018), (.025, .014), (.025, 0), (0, 0)], (.34, .400, .388), 'z', 'BlackPlastic', 24)
     for k in range(3): e.tube([(.30 + .03 * k, .420, .295), (.29 + .03 * k, .47, .24 - .02 * k), (.18, .50, .10 + .02 * k), (-.20, .515, .06 + .02 * k)], .0032, 'Zinc', 8, 6)
@@ -178,9 +184,46 @@ def bay(o, hi=True):
     for i in range(5): e.box((.19, .005, .007), (-.40, .370 + .032 * i, .298), 'BlackPlastic', .0015)
     for x, y in ((-.53, .37), (-.53, .50), (-.27, .37), (-.27, .50)): e.box((.007, .018, .042), (x, y, .216), 'Zinc', .0015)
     e.add(bl.loft('Coolant_Tank', [[e.p(.30 + x * w, -.40 + y * w, z) for x, y in ((-.060, -.040), (.060, -.040), (.060, .040), (-.060, .040))] for z, w in ((.10, .9), (.11, 1), (.235, 1), (.250, .84))], 'TankWhite', 0)); bl.bevel(e.out[-1], .010, 3, 25); e.lathe([(0, .020), (.020, .020), (.023, .015), (.023, 0), (0, 0)], (.30, -.40, .250), 'z', 'BlackPlastic', 24)
-    e.hose([(R + .01, -.20, .345), (-.55, -.33, .35), (-.20, -.36, .32), (.25, -.40, .20)], .0055, 'Hose', False, 10)
+    e.hose([(R + .05, -.20, .285), (-.55, -.33, .35), (-.20, -.36, .32), (.25, -.40, .20)], .0055, 'Hose', False, 10)
     # side-mounted intercooler with fins and end tanks
+    e.mark('Cooling')
     e.box((.075, .20, .19), (-.72, .43, -.02), 'Mesh', .003); [e.box((.080, .196, .0016), (-.72, .43, -.105 + i * .0074), 'Aluminium', 0) for i in range(24)]; [e.box((.082, .024, .20), (-.72, y, -.02), 'CastAlu', .008, seg=3) for y in (.325, .535)]
-    # bumper beam and tow eye
-    e.add(bl.sweep('Bumper_Beam', bl.spline([e.p(-.86, -.58, .09), e.p(-.955, -.38, .09), e.p(-1.00, 0, .09), e.p(-.955, .38, .09), e.p(-.86, .58, .09)], 8), rounded([(-.030, -.040), (.018, -.040), (.018, .040), (-.030, .040)], .006, 4), 'Aluminium')) if False else None
+    return e.split()
+
+
+def drivetrain(o, wb, zr, track, hi=True):
+    """Getrag-type six-speed behind the engine, two-piece propeller shaft, limited-slip differential, half shafts."""
+    e = Eng(o); n = 36; X0 = .305
+    def case(name, st, m='CastAlu', k=.78):
+        S = []
+        for x, r, dz, ky in st: S.append([e.p(x, ky * r * math.copysign(abs(math.cos(a))**k, math.cos(a)), dz + r * math.copysign(abs(math.sin(a))**k, math.sin(a))) for a in (2 * math.pi * i / n for i in range(n))])
+        q = e.add(bl.loft(name, S, m, 0)); bl.shade(q, 40); return q
+    case('Bell', [(X0, .192, .02, 1), (X0 + .014, .192, .02, 1), (X0 + .018, .180, .018, 1), (X0 + .10, .160, .008, 1), (X0 + .19, .122, -.006, 1)]); case('Case', [(X0 + .19, .128, -.006, 1.02), (X0 + .204, .128, -.006, 1.02), (X0 + .208, .112, -.012, 1), (X0 + .40, .106, -.014, 1), (X0 + .404, .122, -.014, 1.02), (X0 + .418, .122, -.014, 1.02), (X0 + .422, .100, -.012, 1), (X0 + .54, .078, -.008, 1), (X0 + .66, .054, 0, 1), (X0 + .70, .050, 0, 1)])
+    for i in range(16): a = 2 * math.pi * i / 16; e.bolt((X0 + .014, .186 * math.cos(a), .02 + .186 * math.sin(a)), (1, 0, 0), .006)
+    for x in (X0 + .204, X0 + .418):
+        for i in range(12): a = 2 * math.pi * i / 12 + .1; e.bolt((x, .122 * math.cos(a), -.012 + .118 * math.sin(a)), (1, 0, 0), .0048)
+    for i in range(10): a = 2 * math.pi * i / 10; e.add(bl.sweep('Bell_Rib', [e.p(X0 + .02, .182 * math.cos(a), .018 + .182 * math.sin(a)), e.p(X0 + .10, .161 * math.cos(a), .008 + .161 * math.sin(a)), e.p(X0 + .19, .123 * math.cos(a), -.006 + .123 * math.sin(a))], [(-.003, -.004), (.003, -.004), (.003, .006), (-.003, .006)], 'CastAlu'))
+    for x in (X0 + .25, X0 + .30, X0 + .35): case('Rib', [(x - .003, .110, -.013, 1.02), (x + .003, .110, -.013, 1.02)])
+    e.box((.13, .085, .022), (X0 + .57, 0, .088), 'CastAlu', .006); e.lathe([(0, .055), (.020, .055), (.024, .045), (.030, .012), (.036, 0), (0, 0)], (X0 + .60, 0, .096), 'z', 'Hose', 24); e.box((.060, .34, .022), (X0 + .55, 0, -.092), 'BodyShade', .005); e.cyl(.020, .07, (X0 + .12, -.145, .03), 'CastAlu', 'x', 24, .004); e.tube([(X0 + .16, -.145, .03), (X0 + .24, -.16, .08), (X0 + .20, -.20, .20)], .0045, 'Hose', 8, 5)
+    # propeller shaft with universal joints and centre bearing
+    d = wb - .19 - e.O.x; zd = zr - .005 - e.O.z; a, b = Vector((X0 + .72, 0, 0)), Vector((d, 0, zd)); m = a.lerp(b, .46)
+    for p, q in ((a, m), (m, b)): e.tube([p.lerp(q, .06), p.lerp(q, .94)], .037, 'BlackSatin', 28, 1); [e.tube([p.lerp(q, t), p.lerp(q, u)], r, 'Steel', 24, 1) for t, u, r in ((.03, .07, .030), (.93, .97, .030))]
+    for p in (a, m, b): e.lathe([(0, .020), (.044, .020), (.047, .015), (.047, -.015), (.044, -.020), (0, -.020)], p, 'x', 'Steel', 32); [e.cyl(.011, .078, p, 'Zinc', ax, 16, .002) for ax in ('y', 'z')]
+    e.box((.035, .20, .045), m + Vector((.05, 0, .01)), 'BlackSatin', .008); e.lathe([(.034, -.016), (.066, -.016), (.066, .016), (.034, .016)], m + Vector((.05, 0, 0)), 'x', 'Hose', 36, closed=True)
+    # differential: nose, housing, finned rear cover, output flanges
+    c = Vector((wb - e.O.x, 0, zd + .005)); S = [(-.175, .045), (-.150, .052), (-.10, .070), (-.060, .112), (.0, .124), (.050, .118), (.052, .128), (.064, .128), (.066, .112), (.095, .088), (.104, .040)]
+    q = e.add(bl.loft('Diff', [[e.p(*c) + Vector((x, r * 1.06 * math.cos(t), r * math.sin(t))) for t in (2 * math.pi * i / 40 for i in range(40))] for x, r in S], 'CastIron', 0)); bl.shade(q, 40)
+    for i in range(9): e.box((.030, .0045, .15), c + Vector((.088, -.08 + .02 * i, 0)), 'CastAlu', .0015)
+    for i in range(10): t = 2 * math.pi * i / 10; e.bolt(c + Vector((.064, .124 * math.cos(t) * 1.03, .120 * math.sin(t))), (1, 0, 0), .005)
+    from .mech import shaft
+    for s in (1, -1): e.cyl(.046, .050, c + Vector((0, s * .135, 0)), 'CastIron', 'y', 32, .004); e.out += shaft((wb, s * .165, zr), (wb, s * (track - .155), zr), .015)
     return e.out
+
+
+def exhaust_line(o, end):
+    """Down pipe, flex joint, catalyst and centre pipe up to the licensed rear section."""
+    e = Eng((0, 0, 0)); a = Vector(o); b = Vector(end); e.tube([a, a + Vector((.10, .02, -.035)), (.80, .185, .205), (1.00, .185, .185)], .034, 'ExhaustHot', 22, 8)
+    e.add(bl.sweep('Catalyst', [Vector((1.00 + .05 * i, .185, .185)) for i in range(8)], bl.circ(.070, 32, .050), 'HeatShield', scale=lambda t: .52 + .48 * min(1, math.sin(math.pi * t) * 2.2))); e.add(bl.sweep('Flex', [Vector((.86 + .004 * i, .185, .190)) for i in range(28)], bl.circ(.040, 24), 'Steel', scale=lambda t: 1 + .06 * (round(t * 27) % 2)))
+    e.tube([(1.34, .185, .185), (1.55, .165, .180), (1.80, .05, b.z), b], .032, 'Steel', 22, 8)
+    for x, y in ((1.02, .185), (1.33, .185)): e.lathe([(.034, -.006), (.054, -.006), (.054, .006), (.034, .006)], (x, y, .185), 'x', 'Zinc', 28, closed=True); [e.bolt((x + .008, y, .185 + q * .044), (1, 0, 0), .006, 'Zinc') for q in (1, -1)]
+    e.cyl(.014, .03, (1.70, .10, .225), 'Hose', 'y', 18, .003); return e.out

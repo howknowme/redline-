@@ -10,6 +10,7 @@ ap.add_argument('--blend'); ap.add_argument('--glb'); ap.add_argument('--wheels'
 
 
 def box_uv(o, scale=10.0):
+    if any(m.name.split('.')[0] in IMAGED for m in o.data.materials): return src_uv(o)
     """World-scale box projection (10 UV units per metre) so tiling weave/grain maps keep a real size."""
     me = o.data; n = len(me.loops)
     if not n: return
@@ -23,10 +24,21 @@ def box_uv(o, scale=10.0):
     lay = me.uv_layers.new(name='UVMap'); lay.data.foreach_set('uv', uv.astype(np.float32).ravel())
 
 
+IMAGED = ('LampAtlas',)
+
+
+def src_uv(o):
+    """Parts with a textured material keep the source UV set."""
+    me = o.data
+    for l in list(me.uv_layers):
+        if l.name != 'Src': me.uv_layers.remove(l)
+
+
 def plain(o):
     """glTF export: procedural nodes stay in the .blend; the web build gets factor-only materials."""
     for m in o.data.materials:
         nt = m.node_tree; b = next((x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+        if m.name.split('.')[0] in IMAGED: continue
         for s in ('Base Color', 'Normal'):
             for l in list(b.inputs[s].links): nt.links.remove(l)
         out = next(x for x in nt.nodes if x.type == 'OUTPUT_MATERIAL')

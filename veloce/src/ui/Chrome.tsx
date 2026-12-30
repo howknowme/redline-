@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { byId, CARS } from '../data/cars';
-import { useStore, type Section } from '../store';
+import { QUALITY, useStore, type Quality, type Section } from '../store';
 import { goTo, onFrame } from '../lib/scroll';
 import { stage } from '../lib/stage';
 import { img } from '../three/assets';
@@ -30,11 +30,12 @@ export function GiantType() {
 
 const NAV: [Section, string][] = [['collection', 'Collection'], ['engineering', 'Engineering'], ['configure', 'Configure'], ['map', 'Explore']];
 export function Nav() {
-  const { section, lights, set, ready } = useStore(); const [open, setOpen] = useState(false);
+  const { section, lights, set, ready, quality, setQuality, webgl } = useStore(); const levels = Object.keys(QUALITY) as Quality[]; const [open, setOpen] = useState(false);
   return (
     <header className={`nav ${ready ? 'in' : ''}`} data-ui>
       <button className="logo" onClick={() => goTo('hero')} aria-label="VELOCE — в начало">VELOCE<sup>®</sup></button>
       <div className="nav-r">
+        {webgl && <button className="gfx" title="Качество графики" aria-label={`Качество графики: ${quality}`} onClick={() => setQuality(levels[(levels.indexOf(quality) + 1) % levels.length])}><span>{levels.map((l, i) => <i key={l} className={i <= levels.indexOf(quality) ? 'on' : ''} />)}</span>{quality}</button>}
         <button className={`lamp ${lights ? 'on' : ''}`} aria-pressed={lights} onClick={() => set({ lights: !lights })} title="Фары"><svg viewBox="0 0 24 24" aria-hidden><path d="M12 5.5c-4.6 0-8 2.9-8 6.5s3.4 6.5 8 6.5zM15 7.5h6M15 12h6M15 16.5h6" /></svg><span className="vh">Фары</span></button>
         <nav className={`caps ${open ? 'open' : ''}`} aria-label="Разделы">{NAV.map(([id, t]) => <button key={id} className={section === id ? 'on' : ''} onClick={() => { goTo(id); setOpen(false); }}>{t}</button>)}</nav>
         <button className="burger" aria-expanded={open} aria-label="Меню" onClick={() => setOpen(!open)}><i /><i /></button>

@@ -6,7 +6,7 @@ import gsap from 'gsap';
 import { byId, CARS } from '../data/cars';
 import { componentsFor } from '../data/engineering';
 import { rigFor } from '../data/rigs';
-import { savedBuild, useStore } from '../store';
+import { QUALITY, savedBuild, useStore } from '../store';
 import { POSES, clamp, lerp, stage } from '../lib/stage';
 import { evict, hasModel, loadCar, loadWheels } from './assets';
 import { CarRig } from './car';
@@ -23,10 +23,10 @@ function Director() {
   const env = useMemo(() => new StudioEnv(gl), [gl]);
   const live = useRef({ doors: 0, hood: 0, lights: 0, inside: 0, spin: 0, focus: 0 });
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), c: new THREE.Color(), e: new THREE.Euler(0, 0, 0, 'YXZ'), focus: new THREE.Vector3() }), []);
-  const { carId, pending, config, lite } = useStore();
+  const { carId, pending, config, lite, quality } = useStore(); const Q = QUALITY[quality];
 
   useEffect(() => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.02; }, [gl]);
-  useEffect(() => { scene.environment = env.build(config.studio, byId(carId).theme); }, [scene, env, config.studio, carId]);
+  useEffect(() => { scene.environment = env.build(config.studio, byId(carId).theme, Q.env); }, [scene, env, config.studio, carId, Q.env]);
 
   // initial model
   useEffect(() => {
@@ -37,6 +37,14 @@ function Director() {
     }, (e) => { console.error(e); set({ webgl: false, loaded: 1, ready: true }); });
     return () => { dead = true; };
   }, [gl, scene, cam]);
+
+  // graphics level changed: same car, other level of detail, no choreography
+  const detail = useRef(lite);
+  useEffect(() => {
+    if (detail.current === lite) return; detail.current = lite; let dead = false; const id = useStore.getState().carId;
+    loadCar(id, lite).then((g) => { if (dead || useStore.getState().carId !== id) return; rig.current?.dispose(); const r = new CarRig(g, rigFor(id)); r.configure(useStore.getState().config, true); r.snap(); rig.current = r; holder.current?.add(r.root); loadWheels(id).then((w) => rig.current === r && r.attachWheels(w), () => {}); }, () => {});
+    return () => { dead = true; };
+  }, [lite]);
 
   // car change: exit -> swap -> entrance, one continuous shot
   useEffect(() => {
@@ -93,7 +101,7 @@ function Director() {
 
   return (
     <>
-      <PerformanceMonitor flipflops={3} onChange={({ factor }) => setDpr(lerp(.85, Math.min(devicePixelRatio, lite ? 1.5 : 1.8), factor))} />
+      <PerformanceMonitor flipflops={3} onChange={({ factor }) => setDpr(lerp(Math.min(.85, Q.dpr), Math.min(devicePixelRatio * (quality === 'ultra' ? 1.4 : 1), Q.dpr), factor))} />
       <group ref={holder} />
       <Floor />
     </>
@@ -101,10 +109,10 @@ function Director() {
 }
 
 export default function Stage() {
-  const lite = useStore((s) => s.lite);
+  const Q = QUALITY[useStore((s) => s.quality)];
   void POSES;
   return (
-    <Canvas className="stage" dpr={[.85, lite ? 1.5 : 1.8]} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }} camera={{ fov: 30, near: .1, far: 80, position: [-6, 2, 7] }} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 2 }}
+    <Canvas className="stage" dpr={[Math.min(.85, Q.dpr), Q.dpr]} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }} camera={{ fov: 30, near: .1, far: 80, position: [-6, 2, 7] }} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 2 }}
       onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); useStore.getState().set({ webgl: false }); }); }}>
       <Director />
     </Canvas>

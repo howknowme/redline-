@@ -2,17 +2,17 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { useStore } from '../store';
+import { QUALITY, useStore } from '../store';
 import { stage } from '../lib/stage';
 import { loadShadow } from './assets';
 
 /** Transparent studio floor: baked contact shadow, blurred planar reflection and motion streaks for the drive section. */
 export function Floor() {
-  const { carId, lite } = useStore(); const shadow = useRef<THREE.Mesh>(null); const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const { carId, quality } = useStore(); const mirror = QUALITY[quality].mirror; const shadow = useRef<THREE.Mesh>(null); const mat = useRef<THREE.MeshBasicMaterial>(null);
   useEffect(() => { let live = true; loadShadow(carId).then((t) => { if (live && mat.current) { mat.current.map = t; mat.current.needsUpdate = true; } }, () => {}); return () => { live = false; }; }, [carId]);
   const refl = useMemo(() => {
-    if (lite) return null;
-    const r = new Reflector(new THREE.PlaneGeometry(9, 5.5), { textureWidth: 1024, textureHeight: 640, multisample: 0, clipBias: .001,
+    if (!mirror) return null;
+    const r = new Reflector(new THREE.PlaneGeometry(9, 5.5), { textureWidth: mirror, textureHeight: Math.round(mirror * .625), multisample: mirror > 1024 ? 4 : 0, clipBias: .001,
       shader: { name: 'SoftReflection', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uK: { value: .34 } },
         vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec2 q; void main(){ vUv = textureMatrix * vec4(position, 1.); q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `uniform sampler2D tDiffuse; uniform float uK; varying vec4 vUv; varying vec2 q;
@@ -22,7 +22,7 @@ export function Floor() {
             #include <colorspace_fragment>
           }` } });
     (r.material as THREE.ShaderMaterial).transparent = true; (r.material as THREE.ShaderMaterial).depthWrite = false; r.rotation.x = -Math.PI / 2; r.position.y = .002; r.renderOrder = -2; return r;
-  }, [lite]);
+  }, [mirror]);
   useEffect(() => () => refl?.dispose(), [refl]);
   const streaks = useMemo(() => {
     const n = 90; const g = new THREE.PlaneGeometry(1, 1); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0 } },

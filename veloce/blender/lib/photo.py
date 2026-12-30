@@ -67,7 +67,9 @@ VIEWS = {  # position, target, focal length (full-frame mm)
 }
 
 
-def shoot(view, path, w=1280, h=720, spp=64, dof=False, **kw):
+def shoot(view, path, w=1280, h=720, spp=64, dof=False, exposure=None, **kw):
+    if exposure is None: exposure = 1.7 if view == '09_interior' else 0
+    bpy.context.scene.view_settings.exposure = exposure
     p, t, lens = VIEWS[view] if isinstance(view, str) else view; c = bl.camera(p, t, lens)
     if dof: c.data.dof.use_dof = True; c.data.dof.focus_distance = (Vector(p) - Vector(t)).length; c.data.dof.aperture_fstop = dof
     bl.render(path, w, h, spp, **kw); return c

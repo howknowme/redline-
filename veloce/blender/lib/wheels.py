@@ -124,7 +124,7 @@ def rim(style, rw, W, mat='Rim', face=None):
     o = bl.join('Rim_' + style, ps); return o
 
 
-def brake(rd, zc, cal_ang, front=True, hi=True):
+def brake(rd, zc, cal_ang, front=True, hi=True, drilled=True):
     """Ventilated, cross-drilled disc + bell + fixed caliper. Returns (disc, caliper). zc: axial centre."""
     t = .017
     n = 96
@@ -140,7 +140,7 @@ def brake(rd, zc, cal_ang, front=True, hi=True):
     ps.append(bl.bm_obj('Vanes', bm, 'CastMetal'))
     # drilled pattern: dark countersunk discs sitting flush in the friction face
     bm = bmesh.new()
-    arms = 24 if hi else 12
+    arms = (24 if hi else 12) if drilled else 0
     for i in range(arms):
         for k in range(5):
             r = rd * (.66 + .066 * k); a = 2 * math.pi * i / arms + .055 * k

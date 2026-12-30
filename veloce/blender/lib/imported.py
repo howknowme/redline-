@@ -75,10 +75,10 @@ def slim(o):
     uniq = list(dict.fromkeys(ms)); lut = np.zeros(max(us) + 1, np.int32); [lut.__setitem__(i, uniq.index(m)) for i, m in zip(us, ms)]; new = lut[mi]; me.materials.clear(); [me.materials.append(m) for m in uniq]; me.polygons.foreach_set('material_index', new); me.update()
 
 
-def lining(o, off=.0035, mat='Underbody', ratio=.35):
+def lining(o, off=.0035, mat='Underbody', ratio=.35, where=None):
     """Inner skin of a pressed panel, so an opened or detached part has a real back side."""
     q = o.copy(); q.data = o.data.copy(); q.name = o.name + '_Inner'; bl.link(q); b = bmesh.new(); b.from_mesh(q.data); paint = [i for i, m in enumerate(q.data.materials) if m.name.split('.')[0] in ('Paint', 'PaintSecond')]
-    bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index not in paint], context='FACES'); b.normal_update()
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index not in paint or (where and not where(f.calc_center_median()))], context='FACES'); b.normal_update()
     for v, n in [(v, v.normal.copy()) for v in b.verts]: v.co -= n * off
     bmesh.ops.reverse_faces(b, faces=b.faces); b.to_mesh(q.data); b.free(); q.data.materials.clear(); q.data.materials.append(bl.mat(mat)); q.data.polygons.foreach_set('material_index', np.zeros(len(q.data.polygons), np.int32))
     if ratio < 1: bl.mod(q, 'DECIMATE', ratio=ratio); bl.apply(q)

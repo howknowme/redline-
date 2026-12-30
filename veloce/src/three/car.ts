@@ -7,6 +7,7 @@ import { makeMaterial, partUniforms, screenTexture, type CarMaterial, type PartU
 interface Part { name: string; node: THREE.Object3D; home: THREE.Vector3; u: PartUniforms; dim: number; hi: number; mats: CarMaterial[]; ghost: boolean }
 
 const V = new THREE.Vector3(); const Q = new THREE.Quaternion(); const E = new THREE.Euler(); const B = new THREE.Box3();
+const CABIN = new Set(['Interior', 'Steering_Wheel', 'Dashboard', 'Seats']);
 const SPIN = /^(Tyre|Rim|Disc)_/;
 const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
 
@@ -37,7 +38,7 @@ export class CarRig {
     o.traverse((c) => {
       const m = c as THREE.Mesh; if (!m.isMesh) return;
       const name = (m.material as THREE.Material).name; let mt = local.get(name);
-      if (!mt) { mt = makeMaterial(name, u); local.set(name, mt); this.mats.set(name, [...(this.mats.get(name) ?? []), mt]); }
+      if (!mt) { mt = makeMaterial(name, u); const tex = (m.material as THREE.MeshStandardMaterial).map; if (tex) { mt.map = mt.emissiveMap = tex; tex.anisotropy = 8; } local.set(name, mt); this.mats.set(name, [...(this.mats.get(name) ?? []), mt]); }
       m.material = mt; const geo = m.geometry;
       if (!geo.getAttribute('aAo')) {
         const col = geo.getAttribute('color'); if (col) { geo.setAttribute('aAo', col); geo.deleteAttribute('color'); }
@@ -74,7 +75,7 @@ export class CarRig {
 
   setLights(on: number, view: THREE.Vector3) {
     this.lights = on; const f = 1 - Math.min(1, this.explodeT * 4); const facing = -view.x / Math.max(.01, view.length());
-    for (const m of this.mats.get('LedWhite') ?? []) m.emissiveIntensity = on * 5.5; for (const m of this.mats.get('LedRed') ?? []) m.emissiveIntensity = .15 + on * 2.6;
+    for (const m of this.mats.get('LedWhite') ?? []) m.emissiveIntensity = on * 5.5; for (const m of this.mats.get('LampAtlas') ?? []) m.emissiveIntensity = .06 + on * .55; for (const m of this.mats.get('LedRed') ?? []) m.emissiveIntensity = .15 + on * 2.6;
     for (const s of this.glow) { const v = s.userData.front ? facing : -facing; const near = Math.sign(s.position.z) === Math.sign(view.z) ? 1 : Math.min(1, Math.max(0, v * 3 - 1.2)); s.material.opacity = on * f * near * Math.min(1, Math.max(0, v * 1.7)) * (s.userData.front ? .85 : .5); s.visible = s.material.opacity > .01; }
   }
 
@@ -90,7 +91,7 @@ export class CarRig {
       if (hood > 0 && p.name === 'Trunk') { E.z += .72 * hood * (1 - k); }
       if (hood > 0 && p.name === 'RearWing') { const t = this.parts.get('Trunk'); if (t) { const a = .72 * hood * (1 - k); V.copy(p.home).sub(t.home).applyAxisAngle(AXZ, a); p.node.position.add(V.add(t.home).sub(p.home)); E.z += a; } }
       if (SPIN.test(p.name)) E.z += spin;
-      p.node.quaternion.setFromEuler(E); p.u.uAO.value = 1 - .8 * Math.max(k, explode * .85, p.name === 'Interior' || p.name === 'Steering_Wheel' ? doors * .5 : 0, inside * .9);
+      p.node.quaternion.setFromEuler(E); p.u.uAO.value = 1 - .8 * Math.max(k, explode * .85, CABIN.has(p.name) ? doors * .5 : 0, inside * .9);
     }
   }
 
@@ -109,7 +110,7 @@ export class CarRig {
   configure(c: Config, second: boolean) {
     const t = this.target; t.color.set(c.color); t.rough = c.finish === 'matte' ? .56 : c.finish === 'metallic' ? .30 : .36; t.metal = c.finish === 'metallic' ? .42 : 0; t.coat = c.finish === 'matte' ? .18 : 1; t.coatR = c.finish === 'matte' ? .5 : .03; t.flake = c.finish === 'metallic' ? 1 : c.finish === 'matte' ? .15 : .12; t.carbon = c.carbon ? 1 : 0;
     const set = (n: string, f: (m: CarMaterial) => void) => { for (const m of this.mats.get(n) ?? []) f(m); };
-    const cab = new THREE.Color(c.cabin); set('Leather', (m) => this.from.set(m, cab)); set('Rim', (m) => this.from.set(m, new THREE.Color(c.rim))); set('Caliper', (m) => this.from.set(m, new THREE.Color(c.caliper)));
+    const under = new THREE.Color(c.color).multiplyScalar(.42); set('BodyShade', (m) => this.from.set(m, under)); const cab = new THREE.Color(c.cabin); set('Leather', (m) => this.from.set(m, cab)); set('Rim', (m) => this.from.set(m, new THREE.Color(c.rim))); set('Caliper', (m) => this.from.set(m, new THREE.Color(c.caliper)));
     set('Glass', (m) => { m.userData.tint = .10 + c.tint * .72; });
     const w = this.parts.get('RearWing'); if (w && second) w.node.visible = c.wing;
     if (c.wheel !== this.wheel) { this.wheel = c.wheel; this.applyWheel(); }

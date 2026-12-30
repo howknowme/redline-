@@ -4,6 +4,12 @@ import { CARS, byId } from './data/cars';
 
 export type Finish = 'gloss' | 'matte' | 'metallic';
 export type Wheel = 'y5' | 'mesh' | 'blade10';
+/** Graphics level: model detail, pixel ratio, environment and mirror resolution. */
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export const QUALITY: Record<Quality, { lite: boolean; dpr: number; env: number; mirror: number; aniso: number }> = {
+  low: { lite: true, dpr: 1, env: 256, mirror: 0, aniso: 1 }, medium: { lite: true, dpr: 1.5, env: 256, mirror: 512, aniso: 4 },
+  high: { lite: false, dpr: 1.8, env: 512, mirror: 1024, aniso: 8 }, ultra: { lite: false, dpr: 2.5, env: 1024, mirror: 2048, aniso: 16 },
+};
 export type Studio = 'softbox' | 'tunnel' | 'sunset' | 'night';
 export interface Config {
   color: string; finish: Finish; wheel: Wheel; rim: string; caliper: string; carbon: boolean; cabin: string; tint: number; wing: boolean; studio: Studio;
@@ -11,13 +17,14 @@ export interface Config {
 export type Section = 'hero' | 'engineering' | 'configure' | 'performance' | 'map' | 'collection' | 'outro';
 
 interface State {
-  carId: string; pending: string | null; loaded: number; ready: boolean; webgl: boolean; lite: boolean; reduced: boolean;
+  carId: string; pending: string | null; loaded: number; ready: boolean; webgl: boolean; lite: boolean; quality: Quality; reduced: boolean;
   section: Section; config: Config;
   doors: boolean; hood: boolean; lights: boolean; interior: boolean; inspect: boolean;
   hover: string | null; focus: string | null;
   favs: string[]; compare: string[]; compareOpen: boolean;
   set: (p: Partial<State>) => void;
   setConfig: (p: Partial<Config>) => void;
+  setQuality: (q: Quality) => void;
   selectCar: (id: string) => void;
   toggleFav: (id: string) => void;
   toggleCompare: (id: string) => void;
@@ -51,15 +58,19 @@ const q = new URLSearchParams(location.search); const saved = read();
 const startId = CARS.some((c) => c.id === q.get('car') && c.id in models) ? (q.get('car') as string) : CARS[0].id;
 const gl = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2') && q.get('nogl') === null; } catch { return false; } })();
 
+const weak = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4 && innerWidth < 1100;
+const level: Quality = q.get('lite') !== null ? 'low' : (q.get('q') ?? '') in QUALITY ? (q.get('q') as Quality) : saved.quality in QUALITY ? saved.quality : weak ? 'medium' : 'high';
+
 export const useStore = create<State>((set, get) => ({
   carId: startId, pending: null, loaded: 0, ready: false, webgl: gl,
-  lite: q.get('lite') !== null || matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4 && innerWidth < 1100,
+  lite: QUALITY[level].lite, quality: level,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   section: 'hero',
   config: q.get('build') ? decode(startId, q.get('build') as string) : { ...defaults(startId), ...(saved.builds?.[startId] ?? {}) },
   doors: false, hood: false, lights: true, interior: false, inspect: false, hover: null, focus: null,
   favs: saved.favs ?? [], compare: [], compareOpen: false,
   set: (p) => set(p),
+  setQuality: (quality) => { write({ quality }); set({ quality, lite: QUALITY[quality].lite }); },
   setConfig: (p) => set((s) => ({ config: { ...s.config, ...p } })),
   selectCar: (id) => { if (id !== get().carId && !get().pending) set({ pending: id, focus: null, hover: null, interior: false, doors: false, hood: false }); },
   toggleFav: (id) => set((s) => { const favs = s.favs.includes(id) ? s.favs.filter((x) => x !== id) : [...s.favs, id]; write({ favs }); return { favs }; }),

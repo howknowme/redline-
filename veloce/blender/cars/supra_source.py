@@ -23,6 +23,7 @@ FENDERS = (71545, 71549, 71589, 71594); FUEL_LID = 71621
 def classify(m, a, b):
     """(part, material) for one connected component from its source material and bounds; None drops it (rebuilt in detail elsewhere)."""
     c = (a + b) / 2; x, y, z = c; side = 'Door_Right' if y > 0 else 'Door_Left'; w = b - a; wide = a[1] < 0 < b[1]
+    if m == 'Body_AO' and x > 3.2 and abs(y) < .06 and w[1] < .12: return None           # maker's emblem on the hatch
     if m == 'Body_AO': return (side if x < 3 else 'Trunk'), 'Chrome'
     if m == 'Light-Detail':
         if x < -.55 and z > .55: return 'Headlights', 'LampAtlas'
@@ -39,7 +40,7 @@ def classify(m, a, b):
         return None
     if m == 'Metal_-_Chrome':
         if x < -.55 and z > .55 and not (abs(y) < .05): return 'Headlights', 'Reflector'
-        if abs(y) < .01 and x < -.7 and z > .6: return 'Hood', 'Chrome'
+        if abs(y) < .01 and x < -.7 and z > .6: return None                      # maker's emblem: no rights, left out
         if x < -.4: return 'Chassis', 'Aluminium'
         if x > 3.1: return ('Body' if z > .8 else 'RearBumper'), 'Chrome'
         return None

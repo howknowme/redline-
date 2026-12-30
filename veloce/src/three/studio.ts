@@ -16,7 +16,7 @@ const SETS: Record<Studio, (t: Theme) => { bg: string; bi: number; panels: Panel
 export class StudioEnv {
   private pm: THREE.PMREMGenerator; private rt: THREE.WebGLRenderTarget | null = null;
   constructor(gl: THREE.WebGLRenderer) { this.pm = new THREE.PMREMGenerator(gl); }
-  build(kind: Studio, theme: Theme): THREE.Texture {
+  build(kind: Studio, theme: Theme, size = 256): THREE.Texture {
     const d = SETS[kind](theme); const s = new THREE.Scene(); const geo = new THREE.PlaneGeometry(1, 1); const mats: THREE.Material[] = [];
     const add = (o: THREE.Mesh) => { s.add(o); mats.push(o.material as THREE.Material); };
     // graded cyclorama: darker horizon, lighter ceiling
@@ -29,6 +29,6 @@ export class StudioEnv {
         fragmentShader: 'varying vec2 u; uniform vec3 c; uniform vec2 r; void main(){ vec2 e = min(u, 1. - u) * r; float k = smoothstep(0., .22 * min(r.x, r.y), min(e.x, e.y)); gl_FragColor = vec4(c, k); }' });
       const o = new THREE.Mesh(geo, m); o.position.set(...p.p); o.scale.set(p.s[0], p.s[1], 1); o.lookAt(0, .5, 0); if (Math.abs(p.p[0]) < 8 && p.p[1] >= 6) { o.rotation.set(Math.PI / 2, 0, 0); if (p.s[1] > p.s[0]) { o.rotation.z = Math.PI / 2; } if (kind === 'tunnel') o.rotation.z = 0; } add(o);
     }
-    const next = this.pm.fromScene(s, .012, .1, 60, { size: 256 }); this.rt?.dispose(); this.rt = next; mats.forEach((m) => m.dispose()); geo.dispose(); return next.texture;
+    const next = this.pm.fromScene(s, .012, .1, 60, { size }); this.rt?.dispose(); this.rt = next; mats.forEach((m) => m.dispose()); geo.dispose(); return next.texture;
   }
 }
