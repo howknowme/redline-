@@ -10,11 +10,11 @@ const D = (color: string, metalness: number, roughness: number, x: Def = {}): De
 const coat = { clearcoat: 1, clearcoatRoughness: .03 };
 
 const DEFS: Record<string, Def> = {
-  Paint: D('#c4060c', 0, .34, { ...coat, detail: 'flake' }),
-  PaintSecond: D('#c4060c', 0, .34, { ...coat, detail: 'flake' }),
+  Paint: D('#c4060c', 0, .34, { ...coat, specularIntensity: .35, detail: 'flake' }),
+  PaintSecond: D('#c4060c', 0, .34, { ...coat, specularIntensity: .35, detail: 'flake' }),
   Carbon: D('#0c0c0e', .25, .36, { ...coat, clearcoatRoughness: .06, detail: 'carbon' }),
   CarbonMatte: D('#0d0d0f', .2, .55, { detail: 'carbon' }),
-  BlackPlastic: D('#0b0b0c', 0, .56, { envMapIntensity: .8 }),
+  BlackPlastic: D('#0b0b0c', 0, .56, { envMapIntensity: .8, side: THREE.DoubleSide }),
   BlackGloss: D('#040405', 0, .14, coat),
   Underbody: D('#060606', 0, .85, { envMapIntensity: .35, side: THREE.DoubleSide }),
   Gap: D('#020202', 0, .95, { envMapIntensity: .15 }),
@@ -26,7 +26,7 @@ const DEFS: Record<string, Def> = {
   LedWhite: D('#dfe9ff', 0, .25, { emissive: '#dbe8ff', emissiveIntensity: 0 }),
   LedRed: D('#5a0206', 0, .25, { emissive: '#ff1018', emissiveIntensity: 0 }),
   LedAmber: D('#9a4304', 0, .3, { emissive: '#ff7a10', emissiveIntensity: .25 }),
-  Rim: D('#8d9095', 1, .27), RimLip: D('#c0c2c6', 1, .16),
+  Rim: D('#8d9095', 1, .27, { envMapIntensity: 1.7 }), RimLip: D('#c0c2c6', 1, .16),
   Steel: D('#77797c', 1, .34, { detail: 'brushed' }), Disc: D('#5a5b5e', .9, .40, { detail: 'brushed' }), Aluminium: D('#a3a6aa', 1, .38), CastMetal: D('#5d6064', 1, .56, { detail: 'suede' }),
   Titanium: D('#75695d', 1, .32), ExhaustHot: D('#5d4a40', 1, .38), Caliper: D('#c8102e', 0, .3, coat),
   Rubber: D('#0b0b0c', 0, .84, { envMapIntensity: .7, detail: 'suede' }),
@@ -34,8 +34,8 @@ const DEFS: Record<string, Def> = {
   Stitch: D('#a5121c', 0, .7, { cabin: true }), Screen: D('#05070a', 0, .1, { emissive: '#ffffff', emissiveIntensity: .8 }),
   // second-generation cars: castings, plating, hoses, trim, printed instruments
   CastIron: D('#5e5a56', .85, .60, { detail: 'suede' }), CastAlu: D('#a9abad', 1, .48, { detail: 'suede' }), CamCover: D('#7c7e82', .75, .42, { detail: 'suede' }), Zinc: D('#c6c0b2', 1, .33), HeatShield: D('#bcbab6', 1, .42, { detail: 'suede' }),
-  BlackSatin: D('#0e0e0f', 0, .40, { detail: 'grain' }), Hose: D('#0c0c0d', 0, .50), Loom: D('#0a0a0b', 0, .56), Injector: D('#9f5d3a', 0, .4), FilterWhite: D('#d8d8d6', 0, .32, { clearcoat: .6 }), TankWhite: D('#cfcfc6', 0, .42), BatteryTop: D('#c2c4c8', 0, .45),
-  BodyShade: D('#081c5a', .15, .38, { clearcoat: .6, clearcoatRoughness: .12 }), RubberMark: D('#2c2c2e', 0, .62), Frit: D('#050506', 0, .22), Seal: D('#0d0d0e', 0, .62), Mirror: D('#eef0f2', 1, .02), PlateWhite: D('#dcdcd8', 0, .38), PlateInk: D('#0c3020', 0, .42),
+  BlackSatin: D('#0e0e0f', 0, .42, { detail: 'grain', envMapIntensity: .7, side: THREE.DoubleSide }), Hose: D('#0c0c0d', 0, .50), Loom: D('#0a0a0b', 0, .56), Injector: D('#9f5d3a', 0, .4), FilterWhite: D('#d8d8d6', 0, .32, { clearcoat: .6 }), TankWhite: D('#cfcfc6', 0, .42), BatteryTop: D('#c2c4c8', 0, .45),
+  BodyShade: D('#081c5a', .15, .38, { clearcoat: .6, clearcoatRoughness: .12, side: THREE.DoubleSide }), RubberMark: D('#2c2c2e', 0, .62), Frit: D('#050506', 0, .22), Seal: D('#0d0d0e', 0, .62), Mirror: D('#eef0f2', 1, .02), PlateWhite: D('#dcdcd8', 0, .38), PlateInk: D('#0c3020', 0, .42),
   Lens: D('#e8eef4', 0, .02, { glass: true, opacity: .05 }), LampAtlas: D('#ffffff', 0, .24, { ...coat, emissive: '#ffffff', emissiveIntensity: .08 }),
   LeatherSoft: D('#161617', 0, .58, { detail: 'grain', cabin: true }), LeatherWheel: D('#131314', 0, .46, { detail: 'grain', cabin: true }), SeatCloth: D('#222225', 0, .92, { detail: 'suede', cabin: true, sheen: .35, sheenRoughness: .6, sheenColor: '#4a4a50' }), Carpet: D('#17171a', 0, 1, { detail: 'suede', cabin: true }), Felt: D('#1c1c1e', 0, .96, { detail: 'suede' }),
   Headliner: D('#8b8a86', 0, .95, { detail: 'suede', cabin: true }), Belt: D('#1a1a1b', 0, .7, { cabin: true }), StitchGrey: D('#5a5a5e', 0, .7, { cabin: true }), GaugeFace: D('#080809', 0, .55, { cabin: true }),
@@ -50,8 +50,8 @@ const DETAIL: Record<Detail, string> = {
     vec2 c = floor(w), f = fract(w) - .5; float warp = step(mod(c.x + c.y + 4000., 4.), 1.5);
     float bump = warp > .5 ? f.x : f.y; weave = vec2(warp > .5 ? bump : 0., warp > .5 ? 0. : bump) * k;
     diffuseColor.rgb *= mix(1.6, mix(.55, 2.9, warp) * (1. - 1.1 * bump * bump * 2.), k); }`,
-  grain: `{ vec3 q = vDet * 230.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = 1. - smoothstep(.5, 2., fw); weave = (vec2(vn(q), vn(q + 19.)) - .5) * .55 * k; }`,
-  suede: `{ vec3 q = vDet * 420.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = 1. - smoothstep(.5, 2., fw); weave = (vec2(vn(q), vn(q + 31.)) - .5) * .4 * k; }`,
+  grain: `{ vec3 q = vDet * 820.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = 1. - smoothstep(.5, 2.2, fw); weave = (vec2(vn(q), vn(q + 19.)) - .5) * .30 * k; }`,
+  suede: `{ vec3 q = vDet * 1100.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = 1. - smoothstep(.5, 2., fw); weave = (vec2(vn(q), vn(q + 31.)) - .5) * .26 * k; }`,
   flake: `{ vec3 q = vDet * 1500.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = uFlake * (1. - smoothstep(1., 5., fw)); weave = (vec2(h3(floor(q)), h3(floor(q) + 7.)) - .5) * .42 * k; }`,
   brushed: `{ vec3 q = vDet * vec3(60., 900., 60.); float fw = fwidth(q.y); weave = vec2(vn(q) - .5, 0.) * .10 * (1. - smoothstep(.6, 2., fw)); }`,
 };
@@ -61,6 +61,8 @@ const DEEP = 'float fz = 1. - abs(dot(normal, normalize(vViewPosition))); diffus
 const PEEL = `#include <clearcoat_normal_fragment_maps>
   { vec3 op = vDet * 190.; float ow = fwidth(op.x) + fwidth(op.y) + fwidth(op.z); float ok = .012 * (1. - smoothstep(.6, 2.4, ow)); vec3 cx = normalize(cross(clearcoatNormal, vec3(.31, .93, .17))); clearcoatNormal = normalize(clearcoatNormal + cx * (vn(op) - .5) * ok + cross(clearcoatNormal, cx) * (vn(op + 23.) - .5) * ok); }`;
 
+/** Glass-like surfaces mirror the studio and take no baked occlusion. */
+const CLEAR = new Set(['Mirror', 'Glass']);
 export type CarMaterial = THREE.MeshPhysicalMaterial & { userData: { kind: string; flake: { value: number } } };
 
 export function makeMaterial(name: string, u: PartUniforms): CarMaterial {
@@ -70,7 +72,7 @@ export function makeMaterial(name: string, u: PartUniforms): CarMaterial {
   if (cabin) { m.envMapIntensity = .55; m.side = THREE.DoubleSide; }
   const flake = { value: .25 }; m.userData = { kind: name, flake };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uFlake: flake });
+    Object.assign(s.uniforms, u, { uFlake: flake }, CLEAR.has(name) ? { uAO: { value: 0 } } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aAo; varying float vAo; varying vec3 vDet; varying vec3 vObjN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = aAo.r; vDet = position * length(modelMatrix[0].xyz); vObjN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>

@@ -75,8 +75,15 @@ def bake_ao(objs, spp):
         for k, o in objs.items(): o.hide_render = k in hide; o.select_set(k in names)
         fl.select_set(False); bpy.context.view_layer.objects.active = objs[names[0]]
         bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
-    for o in objs.values(): o.hide_render = False
+    for o in objs.values(): o.hide_render = False; smooth_ao(o)
     bpy.data.objects.remove(fl)
+
+
+def smooth_ao(o, it=4):
+    """Laplacian filter over the mesh edges: removes the sampling noise that per-vertex baking leaves on large panels."""
+    me = o.data; n = len(me.vertices); c = me.color_attributes['AO']; a = np.empty(n * 4, np.float32); c.data.foreach_get('color', a); a = a.reshape(-1, 4); e = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); v = a[:, 0].astype(np.float64); d = np.bincount(e.ravel(), minlength=n) + 1.
+    for _ in range(it): v = (v + np.bincount(e[:, 0], v[e[:, 1]], n) + np.bincount(e[:, 1], v[e[:, 0]], n)) / d
+    a[:, :3] = v[:, None]; c.data.foreach_set('color', a.ravel())
 
 
 def bake_shadow(path, spp=96):

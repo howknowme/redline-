@@ -15,6 +15,7 @@ import { StudioEnv } from './studio';
 
 // software-rendered test runs draw a few frames a second: let them keep real time
 const MAX_DT = new URLSearchParams(location.search).has('debug') ? .3 : .05;
+const EXPOSURE = 1.12;
 const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
 
 function Director() {
@@ -25,7 +26,7 @@ function Director() {
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), eye: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), c: new THREE.Color(), e: new THREE.Euler(0, 0, 0, 'YXZ'), focus: new THREE.Vector3() }), []);
   const { carId, pending, config, lite, quality } = useStore(); const Q = QUALITY[quality];
 
-  useEffect(() => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.02; }, [gl]);
+  useEffect(() => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = EXPOSURE; }, [gl]);
   useEffect(() => { scene.environment = env.build(config.studio, byId(carId).theme, Q.env); }, [scene, env, config.studio, carId, Q.env]);
 
   // initial model
@@ -73,7 +74,7 @@ function Director() {
     if (s.section !== 'hero' && s.section !== 'configure' && !stage.drag && s.section !== 'engineering') { stage.yaw += (Math.round(stage.yaw / 360) * 360 - stage.yaw) * damp(1.6, dt); stage.pitch *= 1 - damp(1.6, dt); }
     const go = (k: 'doors' | 'hood' | 'inside' | 'lights' | 'focus', on: number, sp: number) => { L[k] += (on - L[k]) * damp(sp, dt); if (Math.abs(on - L[k]) < .0005) L[k] = on; };
     go('doors', s.doors && !s.interior ? 1 : 0, 3); go('hood', s.hood ? 1 : 0, 3); go('lights', s.lights ? 1 : 0, 6); go('inside', s.interior ? 1 : 0, 2.6); go('focus', s.focus ? 1 : 0, 3.4);
-    L.spin += (stage.speed / 3.6 / r.rig.tyre) * dt; r.pose(stage.explode, L.doors, L.hood, L.spin, L.inside); gl.toneMappingExposure = 1.02 + L.inside * 1.1; r.setLights(L.lights * (s.ready ? 1 : 0), cam.position); r.chase(dt);
+    L.spin += (stage.speed / 3.6 / r.rig.tyre) * dt; r.pose(stage.explode, L.doors, L.hood, L.spin, L.inside); gl.toneMappingExposure = EXPOSURE + L.inside * 1.3; r.setLights(L.lights * (s.ready ? 1 : 0), cam.position); r.chase(dt);
     const comps = componentsFor(s.carId); const act = s.section === 'engineering' ? comps.find((c) => c.id === (s.hover ?? s.focus)) ?? null : null;
     tmp.c.set(byId(s.carId).theme.accent); r.focus(act ? act.parts : null, !!s.focus && act?.id === s.focus, dt, tmp.c);
     // swap choreography

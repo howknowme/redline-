@@ -88,8 +88,8 @@ def panels(put, ext, hi):
     for n, o in ext.items(): put(n, o)
     h, t = bulbs(); put('Headlights', *h); put('Taillights', *t)
     # inner skins, hood frame, latch
-    for n, m, off in (('Hood', 'BodyShade', .004), ('Trunk', 'BodyShade', .004), ('Fenders', 'BodyShade', .003), ('FrontBumper', 'BlackPlastic', .003), ('RearBumper', 'BlackPlastic', .003), ('Door_Left', 'BlackSatin', .003), ('Door_Right', 'BlackSatin', .003)): put(n, imported.lining(ext[n], off, m, .5 if hi else .25))
-    put('Body', imported.lining(ext['Body'], .007, 'LeatherSoft', .5 if hi else .25, lambda c: c.z > .84 and .72 < c.x < 2.9)); put('RearBumper', *plate(bvh(ext['RearBumper'], ext['Trunk'])))
+    for n, m, off in (('Hood', 'BodyShade', .009), ('Trunk', 'BodyShade', .009), ('Fenders', 'BodyShade', .010), ('FrontBumper', 'BlackPlastic', .010), ('RearBumper', 'BlackPlastic', .010), ('Door_Left', 'BlackSatin', .012), ('Door_Right', 'BlackSatin', .012)): put(n, imported.lining(ext[n], off, m, .5 if hi else .25))
+    put('Body', imported.lining(ext['Body'], .010, 'LeatherSoft', .5 if hi else .25, lambda c: c.z > .84 and .72 < c.x < 2.9)); put('RearBumper', *plate(bvh(ext['RearBumper'], ext['Trunk'])))
     H = bvh(ext['Hood']); rib = [(-.020, -.004), (.020, -.004), (.014, .007), (-.014, .007)]
     for s in (1, -1):
         for p in ([(-.60, s * .10), (-.55, s * .36), (-.30, s * .50), (.05, s * .57), (.36, s * .60)], [(-.55, s * .06), (-.15, s * .24), (.36, s * .52)], [(.36, s * .02), (-.15, s * .24), (-.45, s * .42)]):

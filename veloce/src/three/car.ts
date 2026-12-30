@@ -8,6 +8,7 @@ interface Part { name: string; node: THREE.Object3D; home: THREE.Vector3; u: Par
 
 const V = new THREE.Vector3(); const Q = new THREE.Quaternion(); const E = new THREE.Euler(); const B = new THREE.Box3();
 const CABIN = new Set(['Interior', 'Steering_Wheel', 'Dashboard', 'Seats']);
+const BAY = new Set(['Hood', 'Trunk', 'Engine', 'Cooling', 'Ancillaries', 'Chassis']); // lit by the opened lids, baked with them closed
 const SPIN = /^(Tyre|Rim|Disc)_/;
 const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
 
@@ -91,7 +92,7 @@ export class CarRig {
       if (hood > 0 && p.name === 'Trunk') { E.z += .72 * hood * (1 - k); }
       if (hood > 0 && p.name === 'RearWing') { const t = this.parts.get('Trunk'); if (t) { const a = .72 * hood * (1 - k); V.copy(p.home).sub(t.home).applyAxisAngle(AXZ, a); p.node.position.add(V.add(t.home).sub(p.home)); E.z += a; } }
       if (SPIN.test(p.name)) E.z += spin;
-      p.node.quaternion.setFromEuler(E); p.u.uAO.value = 1 - .8 * Math.max(k, explode * .85, CABIN.has(p.name) ? doors * .5 : 0, inside * .9);
+      p.node.quaternion.setFromEuler(E); p.u.uAO.value = (p.name.startsWith('Rim_') ? .45 : 1) * (1 - .8 * Math.max(k, explode * .85, CABIN.has(p.name) ? doors * .5 : 0, BAY.has(p.name) ? hood * .9 : 0, inside * .9));
     }
   }
 
