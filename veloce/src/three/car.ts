@@ -17,11 +17,12 @@ export class CarRig {
   root = new THREE.Group(); parts = new Map<string, Part>(); mats = new Map<string, CarMaterial[]>();
   glow: THREE.Sprite[] = []; beams: THREE.Mesh[] = []; spin = 0; lights = 0; private wheels: THREE.Group | null = null; private wheel = 'y5';
   center = new THREE.Vector3(); private rims: Record<string, THREE.Object3D[]> = {};
-  private from = new Map<CarMaterial, THREE.Color>(); private paint = new THREE.Color(); private carbon = 0; private target = { color: new THREE.Color(), rough: .34, metal: 0, coat: 1, coatR: .03, flake: .25, carbon: 0 };
+  private from = new Map<CarMaterial, THREE.Color>(); private paint = new THREE.Color(); private carbon = 0; private two: THREE.Color | null = null; private target = { color: new THREE.Color(), rough: .34, metal: 0, coat: 1, coatR: .03, flake: .25, carbon: 0 };
 
   moves: Moves;
 
   constructor(src: THREE.Group, public rig: Rig) {
+    if (rig.second) this.two = new THREE.Color(rig.second);
     this.moves = rig.moves;
     const g = src.clone(true); this.root.add(g);
     const box = new THREE.Box3().setFromObject(g); this.center.set((box.min.x + box.max.x) / 2, 0, 0); g.position.x = -this.center.x;
@@ -133,7 +134,7 @@ export class CarRig {
   chase(dt: number) {
     const a = 1 - Math.exp(-dt * 4.5); const t = this.target; this.paint.lerp(t.color, a); this.carbon += (t.carbon - this.carbon) * a;
     for (const n of ['Paint', 'PaintSecond'] as const) for (const m of this.mats.get(n) ?? []) {
-      const k = n === 'PaintSecond' ? this.carbon : 0; m.color.lerp(k > .5 ? CARBON : t.color, a); m.roughness += (t.rough - m.roughness) * a; m.metalness += (t.metal - m.metalness) * a; m.clearcoat += (t.coat - m.clearcoat) * a; m.clearcoatRoughness += (t.coatR - m.clearcoatRoughness) * a; m.userData.flake.value += (t.flake - m.userData.flake.value) * a;
+      const k = n === 'PaintSecond' ? this.carbon : 0; m.color.lerp(k > .5 ? CARBON : n === 'PaintSecond' && this.two ? this.two : t.color, a); m.roughness += (t.rough - m.roughness) * a; m.metalness += (t.metal - m.metalness) * a; m.clearcoat += (t.coat - m.clearcoat) * a; m.clearcoatRoughness += (t.coatR - m.clearcoatRoughness) * a; m.userData.flake.value += (t.flake - m.userData.flake.value) * a;
     }
     for (const [m, c] of this.from) m.color.lerp(c, a);
     for (const m of this.mats.get('Glass') ?? []) if (!this.parts.get('Body')?.ghost) m.opacity += ((m.userData.tint ?? .35) - m.opacity) * a;

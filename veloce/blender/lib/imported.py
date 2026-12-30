@@ -161,3 +161,18 @@ def drop_hidden(o, T, rays=40, mats=('Paint',)):
             if T.ray_cast(c + n * (.0015 if d.dot(n) > 0 else -.0015), d, 20)[0] is None: free[f.index] = True; break
     near = {g.index for f in bm.faces if free[f.index] for v in f.verts for g in v.link_faces}   # one ring of overlap behind the visible edge
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not free[f.index] and f.index not in near], context='FACES'); n = len(o.data.polygons); bm.to_mesh(o.data); bm.free(); return n - len(o.data.polygons)
+
+
+def fair(o, limit=.0025, rounds=60, mats=('Paint', 'PaintSecond')):
+    """Calm the highlight lines of a coarse source panel: relax smooth interior points along their normals, never further than `limit` from the author's surface; outlines and creases stay."""
+    me = o.data; n = len(me.vertices); V = np.empty(n * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); N = np.empty(n * 3); me.vertices.foreach_get('normal', N); N = N.reshape(-1, 3)
+    bm = bmesh.new(); bm.from_mesh(me); ok = [i for i, m in enumerate(me.materials) if m.name.split('.')[0] in mats]; free = np.zeros(n, bool); bm.verts.ensure_lookup_table()
+    for v in bm.verts: free[v.index] = bool(v.link_faces) and all(f.material_index in ok for f in v.link_faces) and all(len(e.link_faces) == 2 and e.smooth and e.calc_face_angle(9) < .45 for e in v.link_edges)
+    E = np.array([[e.verts[0].index, e.verts[1].index] for e in bm.edges]); bm.free()
+    if not free.any(): return o
+    L = np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 1e-4); w = 1 / L; W = np.bincount(E.ravel('F'), np.r_[w, w], n); d = np.zeros(n)
+    for _ in range(rounds):
+        P = V + N * d[:, None]; Q = np.stack([np.bincount(E.ravel('F'), np.r_[w * P[E[:, 1], k], w * P[E[:, 0], k]], n) for k in range(3)], 1) / np.maximum(W, 1e-9)[:, None]; c = ((Q - P) * N).sum(1)      # mean-curvature-like normal offset
+        c = np.bincount(E.ravel('F'), np.r_[w * c[E[:, 1]], w * c[E[:, 0]]], n) / np.maximum(W, 1e-9) - c                                                                                                         # its own Laplacian: keeps the crown, removes ripples
+        d = np.where(free, np.clip(d - .35 * c, -limit, limit), 0)
+    me.vertices.foreach_set('co', (V + N * d[:, None]).ravel()); me.update(); return o

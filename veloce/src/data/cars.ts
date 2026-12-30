@@ -19,10 +19,10 @@ export interface Car {
 const T = (glow: string, mid: string, deep: string, accent: string, type = 'rgba(255,255,255,.92)', key = '#ffffff', rim = '#ffe9dc'): Theme => ({ glow, mid, deep, ink: '#ffffff', accent, type, key, rim });
 
 export const CARS: Car[] = [
-  { id: 'porsche-911-gt3-rs', brand: 'Porsche', word: 'PORSCHE', model: '911 GT3 RS', year: 2022, paint: 'Guards Red', color: '#c4060c', metallic: 0,
+  { id: 'porsche-911-gt3-rs', brand: 'Porsche', word: 'PORSCHE', model: '911 GT3 RS', year: 2018, paint: 'Guards Red', color: '#c4060c', metallic: 0,
     engine: '4.0L Naturally Aspirated Flat-Six', kind: 'Атмосферный', drive: 'Задний', cls: 'Трек', gearbox: '7-ст. PDK',
-    ps: 525, nm: 465, rpm: 9000, t100: 3.2, t200: 10.6, vmax: 296, kg: 1450, gears: [68, 112, 150, 189, 228, 264, 296], map: [.84, .40],
-    theme: T('#f0342c', '#b80d14', '#4d0206', '#ffb199'), note: 'Гоночный автомобиль с номерами: 860 кг прижимной силы на 285 км/ч и мотор, который живёт до 9000 об/мин.' },
+    ps: 520, nm: 470, rpm: 9000, t100: 3.2, t200: 10.6, vmax: 312, kg: 1430, gears: [72, 118, 159, 199, 240, 278, 312], map: [.84, .40],
+    theme: T('#f0342c', '#b80d14', '#4d0206', '#ffb199'), note: 'Гоночный автомобиль с номерами: поколение 991.2 с мотором, который живёт до 9000 об/мин.' },
   { id: 'lamborghini-revuelto', brand: 'Lamborghini', word: 'REVUELTO', model: 'Revuelto', year: 2023, paint: 'Arancio', color: '#f05a00', metallic: .15,
     engine: '6.5L V12 Hybrid', kind: 'Гибрид', drive: 'Полный', cls: 'Суперкар', gearbox: '8-ст. DCT',
     ps: 1015, nm: 725, rpm: 9500, t100: 2.5, t200: 7.0, vmax: 350, kg: 1772, gears: [82, 125, 170, 215, 258, 300, 330, 350], map: [.63, .83],
@@ -47,10 +47,10 @@ export const CARS: Car[] = [
     engine: '4.0L V8 Biturbo', kind: 'Турбо', drive: 'Задний', cls: 'Гран-туризмо', gearbox: '7-ст. DCT',
     ps: 557, nm: 680, rpm: 7000, t100: 3.7, t200: 11.6, vmax: 317, kg: 1625, gears: [66, 103, 146, 192, 238, 280, 317], map: [.24, .50],
     theme: T('#8d949e', '#3b4048', '#0c0e12', '#e9edf2'), estimated: '0–200 км/ч — оценка по независимым тестам.', note: 'Длинный капот, V8 с турбинами в развале и коробка на задней оси: гран-туризмо из Аффальтербаха.' },
-  { id: 'audi-r8-v10', brand: 'Audi', word: 'AUDI R8', model: 'R8 V10 performance', year: 2019, paint: 'Vegas Yellow', color: '#f5c400', metallic: .05,
-    engine: '5.2L Naturally Aspirated V10', kind: 'Атмосферный', drive: 'Полный', cls: 'Суперкар', gearbox: '7-ст. S tronic',
-    ps: 620, nm: 580, rpm: 8700, t100: 3.1, t200: 10.1, vmax: 331, kg: 1670, gears: [78, 118, 160, 206, 250, 294, 331], map: [.54, .58],
-    theme: T('#ffd83d', '#d99f00', '#573a00', '#fff6cf'), note: 'Последний атмосферный V10 из Неккарзульма.' },
+  { id: 'audi-r8-v10', brand: 'Audi', word: 'AUDI R8', model: 'R8 V10', year: 2009, paint: 'Imola Yellow', color: '#f5c400', metallic: .05,
+    engine: '5.2L Naturally Aspirated V10', kind: 'Атмосферный', drive: 'Полный', cls: 'Суперкар', gearbox: '6-ст. R tronic',
+    ps: 525, nm: 530, rpm: 8700, t100: 3.9, t200: 12.0, vmax: 316, kg: 1625, gears: [72, 118, 165, 214, 264, 316], map: [.54, .58],
+    theme: T('#ffd83d', '#d99f00', '#573a00', '#fff6cf'), note: 'Первое поколение, Type 42: атмосферный V10 родом из Lamborghini.' },
   { id: 'bugatti-chiron', brand: 'Bugatti', word: 'BUGATTI', model: 'Chiron', year: 2016, paint: 'French Racing Blue', color: '#0a4fc0', metallic: .4,
     engine: '8.0L Quad-Turbo W16', kind: 'Турбо', drive: 'Полный', cls: 'Гиперкар', gearbox: '7-ст. DSG',
     ps: 1500, nm: 1600, rpm: 6700, t100: 2.4, t200: 6.1, vmax: 420, kg: 1996, gears: [102, 150, 205, 262, 322, 380, 420], map: [.40, .74],
