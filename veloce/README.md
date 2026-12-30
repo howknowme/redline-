@@ -17,6 +17,8 @@ npm run preview    # просмотр сборки, http://localhost:4173
 
 ## Публикация
 
+GitHub Pages: сборка лежит в `docs/` в корне репозитория (Settings → Pages → Deploy from a branch, папка `/docs`). Обновить: `npm run build && rm -rf ../docs && cp -r dist ../docs && touch ../docs/.nojekyll`, затем коммит.
+
 `dist/` — обычная статика с относительными путями, работает из корня домена и из подпапки. Папку можно целиком загрузить на Netlify, Cloudflare Pages или GitHub Pages.
 
 ## Автомобили и источники
