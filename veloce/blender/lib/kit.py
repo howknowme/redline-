@@ -291,6 +291,10 @@ class Kit:
     def tub(k, x0, x1, width=.74, sill=.40, zt=(.74, .80), mat='Aluminium', bulk=(.80, .86), engine_front=False, tank=(2.05, .30)):
         C, put = k.C, k.put; WB = C.WB; h = lambda t, zf, ys, zs: [(0, t), (.085, t), (.125, zf + .02), (.17, zf), (ys * .80, zf), (ys * .88, zf + .015), (ys * .93, zs), (ys, zs), (ys, .150)]; W = width
         st = [(x0, h(.42, .30, W * .82, sill + .02)), (x0 + .12, h(.40, .20, W * .90, sill)), (x0 + .30, h(.36, .165, W, sill - .04)), ((x0 + x1) / 2, h(.33, .160, W * 1.01, sill - .045)), (x1 - .30, h(.33, .160, W * 1.01, sill - .045)), (x1 - .12, h(.36, .20, W, sill)), (x1, h(.44, .38, W * .94, sill + .06))]; put('Chassis', mech.loft_tub('Monocoque', st, mat, .008))
+        mats = [bl.loft('Footwell', [[Vector((min(max(x, x0 + .012), x1 - .012), (abs(y) - (.012 if k > 4 else 0)) * sd, z + .014)) for k, (y, z) in enumerate(q) if 1 < k < 8][::sd] for x, q in st], 'Carpet', 0, closed=False) for sd in (1, -1)]
+        for m in mats:
+            if sum(f.normal.z for f in m.data.polygons) < 0: m.data.flip_normals()
+        put('Interior', *mats)      # no bare metal in sight from the seats
         for x, w, z0, z1 in ((x0 - .01, W * .82, .28, bulk[0]), (x1 + .02, W * .82, .34, bulk[1])):
             put('Chassis', bl.extrude('Bulkhead', rounded([(-w, z0), (w, z0), (w * .96, z1 - .06), (w * .8, z1), (-w * .8, z1), (-w * .96, z1 - .06)], .03), .010, mat, mech.Tr(x, 0, 0) @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))), .003), *[bl.box('Bulkhead_Rib', (.012, .014, (z1 - z0) * .8), (x + .008, float(y), (z0 + z1) / 2), mat, .003) for y in np.linspace(-w * .75, w * .75, 6)])
         nose, tail = C.NOSE + .10, C.TAIL - .13

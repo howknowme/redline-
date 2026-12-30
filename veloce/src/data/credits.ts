@@ -10,5 +10,6 @@ export const CREDITS: Credit[] = [
   { car: 'bmw-m4-competition', title: 'BMW M4 G82 Coupe', author: 'SLB', url: 'https://sketchfab.com/3d-models/bmw-m4-g82-coupe-free-high-detail-8704e302e4214c849bc607edb294be8a' },
   { car: 'bugatti-chiron', title: 'Free Bugatti Chiron', author: 'ALIEEEN', url: 'https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18' },
   { car: 'audi-r8-v10', title: 'Audi R8 3D model', author: 'IPfuentes', url: 'https://sketchfab.com/3d-models/audi-r8-3d-model-d999506c52cf4313aad5220f4af2da6c' },
+  { car: 'mercedes-amg-gt', title: 'Mercedes-Benz AMG GT-R (2017)', author: 'SimonStrikesBack', url: 'https://sketchfab.com/3d-models/mercedes-benz-amg-gt-r-2017-2c21b97ff3dc4fc3b1ef9e4bb0164318' },
   { car: 'porsche-911-gt3-rs', title: '(FREE) Porsche 911 Carrera 4S', author: 'Karol Miklas', url: 'https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf', sa: true },
 ];

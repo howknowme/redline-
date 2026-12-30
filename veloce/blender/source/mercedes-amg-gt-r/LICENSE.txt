@@ -1,0 +1,5 @@
+Mercedes-Benz AMG GT-R (2017) by SimonStrikesBack (https://sketchfab.com/SimonStrikesBack)
+Source: https://sketchfab.com/3d-models/mercedes-benz-amg-gt-r-2017-2c21b97ff3dc4fc3b1ef9e4bb0164318
+Licence: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Author must be credited. Commercial use is allowed.
+Obtained from the copy distributed with https://github.com/simonsmh/itastudio (public/vehicles/amg.glb: rescaled, regrouped by material, meshopt-compressed there).
+Changes here: badges and plates removed, shut lines narrowed, shell subdivided and split into panels, new materials, lamps, tyres and running gear.

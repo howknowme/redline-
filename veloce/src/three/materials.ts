@@ -27,6 +27,7 @@ const DEFS: Record<string, Def> = {
   LedRed: D('#5a0206', 0, .25, { emissive: '#ff1018', emissiveIntensity: 0 }),
   LedAmber: D('#9a4304', 0, .3, { emissive: '#ff7a10', emissiveIntensity: .25 }),
   Grille: D('#0c0c0d', .35, .42, { detail: 'hex', side: THREE.DoubleSide }), HvOrange: D('#c43d00', 0, .42), CarbonDisc: D('#57585a', .1, .5, { detail: 'suede' }), RimDark: D('#26272a', .9, .30, { envMapIntensity: 1.3, side: THREE.DoubleSide }), TrimColour: D('#8a2a06', 0, .8, { detail: 'suede', cabin: true, sheen: .4, sheenRoughness: .6, sheenColor: '#7a3a18' }),
+  GrilleBar: D('#c4c7cc', 1, .24, { envMapIntensity: 1.9 }),
   Rim: D('#8d9095', 1, .27, { envMapIntensity: 1.7 }), RimLip: D('#c0c2c6', 1, .16),
   Steel: D('#77797c', 1, .34, { detail: 'brushed' }), Disc: D('#5a5b5e', .9, .40, { detail: 'brushed' }), Aluminium: D('#a3a6aa', 1, .38), CastMetal: D('#5d6064', 1, .56, { detail: 'suede' }),
   Titanium: D('#75695d', 1, .32), ExhaustHot: D('#5d4a40', 1, .38), Caliper: D('#c8102e', 0, .3, coat),

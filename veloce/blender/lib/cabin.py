@@ -125,7 +125,7 @@ def pedals(x, y, z):
         out.append(bl.box('Pedal', (.010, w * .75, h * .75), (x, y + dy, z + .12), 'Aluminium', .004, (0, .35, 0)))
         for i in range(4): out.append(bl.box('Pedal_Grip', (.004, w * .60, .006), (x + .008 + .006 * i - .009, y + dy, z + .085 + i * .022), 'Rubber', .001, (0, .35, 0)))
         out.append(bl.box('Pedal_Arm', (.012, .012, .16), (x - .035, y + dy, z + .21), 'Steel', .002, (0, .30, 0)))
-    out.append(bl.box('Floor_Plate', (.26, .42, .006), (x + .16, y, z + .012), 'Aluminium', .002)); return out
+    out.append(bl.box('Floor_Plate', (.26, .42, .006), (x + .16, y, z + .012), 'Rubber', .002)); return out
 
 
 def roll_cage(x, W, z0, zt, xr, m='BlackPlastic'):

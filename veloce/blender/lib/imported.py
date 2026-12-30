@@ -108,8 +108,8 @@ def outward(bm, T):
     bmesh.ops.reverse_faces(bm, faces=flip); bm.normal_update()
 
 
-def refine(s, slot, names, levels=1, crease=32, quad=True, orient=None):
-    """slot: per-face index into names ('Part|Material', -1 = drop). Rebuilds quads, subdivides with creased edges, returns {part: object}."""
+def refine(s, slot, names, levels=1, crease=32, quad=True, orient=None, hold=False):
+    """slot: per-face index into names ('Part|Material', -1 = drop). Rebuilds quads, subdivides with creased edges, returns {part: object}. hold: creases panel edges too, so flush shut lines keep their width."""
     keep = slot >= 0; G, S, U = s.G[keep], slot[keep], s.uv[keep]; used, inv = np.unique(G, return_inverse=True); G = inv.reshape(G.shape)
     me = bpy.data.meshes.new('src'); me.from_pydata(s.W[used].tolist(), [], G.tolist())
     for n in names: me.materials.append(bl.mat(n.split('|')[1]))
@@ -121,7 +121,7 @@ def refine(s, slot, names, levels=1, crease=32, quad=True, orient=None):
         sh = len(e.link_faces) != 2 or e.calc_face_angle(0) > lim; part = len(e.link_faces) == 2 and names[e.link_faces[0].material_index].split('|')[0] != names[e.link_faces[1].material_index].split('|')[0]
         e.smooth = not sh; e.seam = sh or part
     if quad: bmesh.ops.join_triangles(bm, faces=bm.faces, cmp_seam=True, cmp_sharp=True, cmp_materials=True, angle_face_threshold=math.radians(30), angle_shape_threshold=math.radians(50))
-    for e in bm.edges: e[cr] = 0. if e.smooth else 1.
+    for e in bm.edges: e[cr] = 1. if not e.smooth or hold and len(e.link_faces) == 2 and e.link_faces[0].material_index != e.link_faces[1].material_index else 0.
     bm.to_mesh(me); bm.free(); o = bl.link(bpy.data.objects.new('src', me))
     if levels: m = bl.mod(o, 'SUBSURF', levels=levels, render_levels=levels); m.uv_smooth = 'NONE'; m.boundary_smooth = 'PRESERVE_CORNERS'; bl.apply(o)
     me = o.data; mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); part = np.array([sorted({n.split('|')[0] for n in names}).index(n.split('|')[0]) for n in names])[mi]; out = {}

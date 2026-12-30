@@ -32,7 +32,7 @@ def components(s):
     return s.groups(np.ones(len(s.a), bool))
 
 
-def sort(S, rule, levels=1, crease=32, scene=None, fine=()):
+def sort(S, rule, levels=1, crease=32, scene=None, fine=(), hold=False):
     """rule(object, material, lo, hi) -> 'Part|Material' or None, asked once per connected piece; materials in `fine` are asked per patch. Returns {part: [objects]}."""
     out = {}; T = None if scene is False else scene or imported.tree(S)   # scene=False: the author's winding is already right
     for n, s in S.items():
@@ -50,7 +50,7 @@ def sort(S, rule, levels=1, crease=32, scene=None, fine=()):
                         slot[g] = names.index(r)
         if not names: continue
         lv = levels(n) if callable(levels) else levels
-        for p, o in imported.refine(s, slot, names, lv, crease, orient=T).items(): out.setdefault(p, []).append(o)
+        for p, o in imported.refine(s, slot, names, lv, crease, orient=T, hold=hold).items(): out.setdefault(p, []).append(o)
     return out
 
 
@@ -96,7 +96,25 @@ def corners(objs, S, rims, dims, tyres, hi, disc='CarbonDisc', calipers=None, dr
 def linings(put, ext, hi, spec):
     for n, m, off in spec:
         for o in ext.get(n, []):
-            if any(x.name.split('.')[0] in ('Paint', 'PaintSecond', 'Carbon') for x in o.data.materials): put(n, imported.lining(o, off, m, .5 if hi else .3, solid=.045))
+            if any(x.name.split('.')[0] in ('Paint', 'PaintSecond', 'Carbon') for x in o.data.materials): put(n, imported.lining(o, off, m, .5 if hi else .3, solid=0. if off > .02 else .045))
+
+
+def door_cards(put, ext, xr, zr, hi, gap=.024):
+    """Moulded cards fitted to the measured inside of licensed doors that came as bare shells. xr, zr: extent of the card."""
+    from scipy.interpolate import RectBivariateSpline
+    from . import cockpit
+    from mathutils.bvhtree import BVHTree
+    X, Z = np.linspace(.76, 1.86, 14), np.linspace(.345, .855, 9); kx, kz = (xr[1] - xr[0]) / 1.10, (zr[1] - zr[0]) / .51; M = Matrix.Translation((xr[0] - .76 * kx, 0, zr[0] - .345 * kz)) @ Matrix.Diagonal((kx, 1, kz, 1))
+    for sd, n in ((1, 'Door_Right'), (-1, 'Door_Left')):
+        V, F = [], []
+        for o in ext[n]: k = len(V); V += [v.co[:] for v in o.data.vertices]; F += [[i + k for i in q.vertices] for q in o.data.polygons]
+        T = BVHTree.FromPolygons(V, F); G = np.full((14, 9), .80)
+        for i, x in enumerate(X):
+            for j, z in enumerate(Z):
+                h = T.ray_cast(M @ Vector((x, 0, z)), Vector((0, sd, 0)), 1.2)[0]; G[i, j] = min(abs(h.y), .86) if h else .80
+        G = np.minimum(np.median(G, 0)[None] + .02, G); f = RectBivariateSpline(X, Z, G, kx=2, ky=2, s=.01); L = cockpit.door_card(sd, lambda x, z: float(f(x, z)[0, 0]) - gap, hi)
+        for o in L: bpy.context.view_layer.update(); o.data.transform(M @ o.matrix_world); o.matrix_world = Matrix(); o.matrix_basis = Matrix()
+        put(n, *L)
 
 
 def _sdf(poly):

@@ -156,7 +156,8 @@ def car(step=.012, hi=True, only=None):
     press('Hood', big, 'xy', naca, lambda c: .004 + .034 * min(1, max(0, (c.x + .50) / .26)), (1, -1))
     press('Body', lambda o: big(o) and o.data.materials[0].name.startswith('Paint') and max(v.co.y for v in o.data.vertices) > .8, 'xz', vent, lambda c: .050, (1, -1), [((1.90, .66), (2.02, .735))])
     for n, o in ext.items(): put(n, *o)
-    licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .012), ('Door_Right', 'BlackSatin', .012), ('Body', 'BlackSatin', .012)))
+    licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .024), ('Door_Right', 'BlackSatin', .024), ('Body', 'BlackSatin', .012)))
+    licensed.door_cards(put, ext, (.72, 1.62), (.36, .80), hi)
     put('FrontBumper', *front); put('RearBumper', *rear); put('Body', *side); put('RearWing', *wing(T))
     licensed.corners(objs, S, 'y5', (FRONT, REAR), ('265/35 ZR20', '325/30 ZR21'), hi)
     q = {}; old.internals.__globals__['interior'] = lambda *a: None; old.internals(q, hi); q['Chassis'] = [o for o in q['Chassis'] if not o.name.startswith(('Bumper_Beam', 'Crash_Box'))]; [o.data.materials.__setitem__(0, bl.mat('BlackSatin')) for o in q['Chassis'] if o.name.startswith('Radiator')]; [put(n, *v) for n, v in q.items()]

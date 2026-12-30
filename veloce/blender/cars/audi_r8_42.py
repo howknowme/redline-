@@ -53,7 +53,8 @@ def car(step=.012, hi=True, only=None):
         for o in L:
             for p, q in licensed.cut(o, REGIONS).items(): ext.setdefault({'Seal': 'Hood', 'Body': 'Hood'}.get(p, p), []).extend(q)
     for n, L in ext.items(): put(n, *[imported.fair(o, .0015, 40) for o in L])
-    licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .012), ('Door_Right', 'BlackSatin', .012), ('Body', 'BlackSatin', .012)))
+    licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .024), ('Door_Right', 'BlackSatin', .024), ('Body', 'BlackSatin', .012)))
+    licensed.door_cards(put, ext, (.60, 1.56), (.36, .80), hi)
     licensed.corners(objs, S, licensed.sort(W, rim_rule, 0, scene=T), (FRONT, REAR), ('235/35 ZR19', '295/30 ZR19'), hi, disc=None)
     k = licensed.Rig(C, hi); E = (2.02, 0, .40); k.running_gear(mech.v_engine(10, E, 90, hi, 'Red', False), mech.gearbox((2.36, 0, .345), .62, .160, .10, 1, hi, 'R TRONIC'), .70, .76, drive='all', prop=(.12, 1.66, .24))
     k.exhaust([(1.78 + i * .11, .30, .42) for i in range(5)], (2.40, .42, .30), [(2.66, .46, .34)], (3.06, .48, .42), [(.71, .35, 3.20)], .034, (.12, .32, .10)); k.tub(.46, 1.66, .755, .40, (.70, .76), 'Aluminium', (.78, .86), tank=(.30, .34))
