@@ -23,6 +23,7 @@ def rule(o, m, a, b):
     if o.lower().startswith('spoiler'): return 'RearWing|' + M
     if o == 'Engine': return 'FrontBumper|Grille' if x < 1.2 else 'Engine|' + ('CastAlu' if m == 'Silver' else 'CamCover' if m == 'Interior_2' else M)
     if o == 'Windshields': return 'Body|Glass'
+    if o == 'Steering-wheel' and b[0] - a[0] < .008 and .035 < b[1] - a[1] < .05 and b[2] - a[2] < .035: return None      # monogram on the hub
     if o == 'Steering-wheel': return 'Steering_Wheel|' + ('LeatherWheel' if m == 'Interior_1' else M)
     if o == 'Interior':
         if m == 'seats': return 'Seats|LeatherSoft'

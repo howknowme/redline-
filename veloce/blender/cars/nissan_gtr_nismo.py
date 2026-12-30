@@ -76,6 +76,7 @@ def car(step=.012, hi=True, only=None):
     ext = licensed.sort(S, rule, 0, scene=False)
     for n, L in ext.items(): put(n, *L)
     licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('Fenders', 'BlackPlastic', .012), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .014), ('Door_Right', 'BlackSatin', .014), ('Body', 'BlackSatin', .014)))
+    licensed.scuttle(put, ext, .44, .89, .998)
     licensed.corners(objs, S, licensed.sort(S, rim_rule('Rim'), 0, scene=False), (FRONT, REAR), ('255/40 ZRF20', '285/35 ZRF20'), hi, disc=None, calipers=licensed.sort(S, rim_rule('Caliper'), 0, scene=False))
     k = licensed.Rig(C, hi); E = (.10, 0, .355); k.running_gear(turned(mech.v_engine(6, E, 60, hi, 'Red', True), E), mech.gearbox((2.36, 0, .33), .52, .165, .11, 1, hi, 'GR6'), .76, .80, drive='all', prop=(.52, 2.10, .30)); k.differential(WB + .16, .345, .12)
     k.exhaust([], (.75, .20, .20), [(1.4, .20, .18), (2.0, .26, .19), (2.6, .40, .24)], (3.20, .42, .30), [(.62, .35, 3.50)], .036, (.13, .30, .09)); k.tub(.62, 2.18, .77, .42, (.76, .80), 'Aluminium', (.84, .88), engine_front=True, tank=(2.20, .36))
