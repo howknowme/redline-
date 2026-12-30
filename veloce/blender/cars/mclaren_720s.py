@@ -26,6 +26,7 @@ def rule(o, m, a, b):
     if o == 'spoiler': return ('RearWing|' if z > .6 and b[1] - a[1] > 1 else 'Exhaust|' if m == 'silver' else 'RearBumper|') + ('Titanium' if m == 'silver' else M)
     if o == 'windows':
         M = 'BlackGloss' if m != 'glass' else 'Glass'
+        if m == 'glass' and x > 1.65 and not wide and c[2] < 1.02: M = 'GlassDark'
         return ('Trunk|' if x > 1.65 else 'Body|' if wide or abs(y) < .5 else f'Door_{side}|') + M
     if o == 'interior': return 'Dashboard|GaugeFace'
     if o == 'interior.001':

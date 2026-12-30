@@ -6,4 +6,6 @@ export const CREDITS: Credit[] = [
   { car: 'ferrari-sf90-stradale', title: '2020 Ferrari SF90 Stradale', author: '_Sheep19', url: 'https://sketchfab.com/3d-models/2020-ferrari-sf90-stradale-b5bd45c9ebd54d25b990a38de04d72e2' },
   { car: 'mclaren-720s', title: '2017 Mclaren 720s', author: '_Sheep19', url: 'https://sketchfab.com/3d-models/2017-mclaren-720s-f7bece69400f4640a4a3be746b44998b' },
   { car: 'lamborghini-revuelto', title: 'Free Lamborghini Revuelto', author: 'ALIEEEN', url: 'https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3' },
+  { car: 'nissan-gt-r-r35', title: 'Nissan GT-R R35 Nismo', author: 'vecarz', url: 'https://sketchfab.com/3d-models/nissan-gt-r-r35-nismo-wwwvecarzcom-9cfbe4727b7f4af0a11772687c4a1f59' },
+  { car: 'bmw-m4-competition', title: 'BMW M4 G82 Coupe', author: 'SLB', url: 'https://sketchfab.com/3d-models/bmw-m4-g82-coupe-free-high-detail-8704e302e4214c849bc607edb294be8a' },
 ];

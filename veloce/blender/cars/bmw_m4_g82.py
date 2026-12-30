@@ -1,89 +1,82 @@
-"""BMW M4 Competition (G82): vertical kidneys, three-box coupe, S58 straight six."""
-import sys, math, numpy as np
-from mathutils import Vector, Matrix
-from lib import surf, bl, mech
-from lib.surf import Surf, Field, inside, rounded, smooth_closed, ellipse
-from lib.kit import Kit, net, square, lips, sm, turned
-
-ID = 'bmw-m4-competition'; WB = 2.857; NOSE, TAIL, WIDTH = -.850, 3.944, .943
-FRONT = dict(x=0, z=.345, R=.345, rw=.252, W=.275, track=.800, disc=.195); REAR = dict(x=WB, z=.352, R=.352, rw=.262, W=.285, track=.800, disc=.190)
-AF, AR = (0, .352, .372), (WB, .358, .378); COWL = (.32, 4.45, .88); SPLIT_X = .90
-ST = [
- (0,(-.79,0,.17),(-.785,.33,.17),(-.765,.52,.17),(-.72,.67,.17),(-.63,.80,.17),(-.50,.89,.165),(-.42,.92,.16)),
- (0,(-.83,0,.34),(-.825,.33,.34),(-.80,.52,.34),(-.75,.68,.34),(-.65,.82,.34),(-.49,.91,.27),(-.40,.93,.16)),
- (0,(-.848,0,.54),(-.84,.33,.54),(-.812,.52,.54),(-.755,.69,.54),(-.64,.835,.52),(-.46,.923,.38),(-.37,.935,.16)),
- (0,(-.838,0,.715),(-.826,.32,.715),(-.79,.51,.715),(-.72,.685,.71),(-.59,.84,.66),(-.41,.93,.46),(-.34,.938,.16)),
- (0,(-.75,0,.805),(-.735,.31,.807),(-.69,.50,.81),(-.61,.68,.805),(-.49,.845,.745),(-.34,.935,.50),(-.29,.938,.16)),
- (0,(-.42,0,.872),(-.41,.31,.876),(-.385,.50,.88),(-.33,.69,.882),(-.26,.855,.812),(-.21,.94,.53),(-.20,.938,.16)),
- (0,(-.05,0,.925),(-.05,.31,.93),(-.04,.51,.935),(-.02,.70,.938),(0,.86,.862),(0,.942,.55),(0,.935,.16)),
- (.32,(0,.965),(.31,.968),(.52,.970),(.71,.965),(.855,.888),(.935,.56),(.925,.16)),
- (0,(.55,0,.990),(.56,.31,.992),(.59,.52,.992),(.63,.72,.980),(.63,.855,.900),(.63,.928,.57),(.63,.915,.16)),
- (0,(.70,0,1.015),(.725,.32,1.015),(.80,.545,1.012),(.90,.74,.995),(.92,.86,.915),(.92,.925,.58),(.92,.91,.16)),
- (0,(.96,0,1.142),(.98,.30,1.139),(1.04,.515,1.118),(1.10,.752,1.003),(1.11,.862,.922),(1.11,.922,.585),(1.11,.908,.16)),
- (0,(1.23,0,1.268),(1.245,.30,1.263),(1.28,.50,1.235),(1.31,.762,1.010),(1.31,.866,.930),(1.31,.922,.59),(1.31,.908,.16)),
- (1.50,(0,1.355),(.30,1.349),(.505,1.316),(.768,1.016),(.870,.937),(.924,.595),(.908,.16)),
- (1.78,(0,1.390),(.30,1.383),(.505,1.350),(.772,1.024),(.874,.945),(.927,.60),(.91,.16)),
- (2.08,(0,1.388),(.30,1.381),(.500,1.348),(.772,1.034),(.880,.955),(.933,.61),(.915,.16)),
- (2.38,(0,1.350),(.295,1.343),(.490,1.311),(.766,1.046),(.888,.968),(.941,.62),(.92,.16)),
- (2.68,(0,1.272),(.29,1.266),(.475,1.238),(.755,1.058),(.892,.980),(.946,.63),(.925,.16)),
- (2.95,(0,1.180),(.295,1.175),(.475,1.155),(.740,1.064),(.890,.986),(.946,.63),(.925,.16)),
- (3.18,(0,1.112),(.31,1.110),(.495,1.102),(.725,1.062),(.882,.984),(.940,.62),(.92,.16)),
- (0,(3.48,0,1.096),(3.475,.33,1.095),(3.455,.52,1.088),(3.43,.71,1.052),(3.40,.865,.965),(3.38,.928,.61),(3.36,.915,.16)),
- (0,(3.80,0,1.090),(3.795,.34,1.089),(3.77,.54,1.080),(3.72,.71,1.035),(3.64,.845,.925),(3.57,.908,.58),(3.53,.90,.16)),
- (0,(3.905,0,.96),(3.90,.35,.96),(3.875,.55,.955),(3.815,.72,.92),(3.71,.842,.82),(3.62,.90,.53),(3.57,.895,.16)),
- (0,(3.944,0,.70),(3.938,.36,.70),(3.91,.565,.70),(3.845,.735,.68),(3.73,.848,.60),(3.63,.90,.42),(3.58,.895,.16)),
- (0,(3.935,0,.46),(3.93,.36,.46),(3.90,.565,.46),(3.84,.73,.45),(3.725,.845,.40),(3.63,.897,.30),(3.58,.893,.16)),
- (0,(3.86,0,.23),(3.855,.35,.23),(3.83,.55,.23),(3.78,.71,.225),(3.69,.82,.21),(3.61,.88,.185),(3.57,.888,.16)),
-]
-_lip = lips((AF, AR), .016)
-def deform(P, u, v):
-    x, y, z = P[:, 0], P[:, 1].copy(), P[:, 2].copy(); s = np.sign(y) + (y == 0); side = sm(6.6, 8, v); a = np.abs(y)
-    y += s * side * _lip(x, z); y -= s * side * .016 * sm(.62, .95, x) * sm(2.4, 1.9, x) * np.exp(-((z - .45) / .14)**2)
-    z += .013 * np.exp(-((a - (.17 + .20 * sm(-.8, .6, x))) / .045)**2) * sm(-.76, -.4, x) * sm(.62, .35, x) * sm(6.5, 5, v)
-    return np.stack([x, y, z], 1)
-S = Surf(net(square(ST, .024, .030, .07, .08, .05)), deform)
-SHAPES = dict(
-    hood=smooth_closed([(-.800, -.3), (-.804, 0), (-.790, .25), (-.748, .46), (-.55, .560), (-.30, .640), (0, .682), (.4, .702), (.685, .715), (.742, .63), (.680, .4), (.640, .2), (.626, 0), (.640, -.3)]),
-    wind=rounded([(.682, -.3, 0), (.682, 0, 0), (.702, .22, .5), (.76, .45, .4), (.855, .652, .06), (.92, .688, .03), (1.09, .60, .4), (1.295, .495, .04), (1.286, .25, .4), (1.276, 0, 0), (1.276, -.3, 0)], .02, 10),
-    roof=rounded([(1.298, -.3, 0), (1.298, 0, 0), (1.308, .25, .4), (1.322, .474, .03), (1.8, .488, .6), (2.2, .478, .6), (2.42, .452, .03), (2.41, .2, .5), (2.405, 0, 0), (2.405, -.3, 0)], .02, 10),
-    rear=rounded([(2.435, -.3, 0), (2.435, 0, 0), (2.44, .2, .5), (2.455, .436, .035), (2.75, .445, .5), (3.02, .455, .3), (3.105, .442, .05), (3.138, .2, .5), (3.148, 0, 0), (3.148, -.3, 0)], .02, 10),
-    lid=smooth_closed([(3.172, -.3), (3.172, 0), (3.162, .22), (3.122, .478, 'c'), (3.24, .615), (3.45, .665), (3.65, .660), (3.735, .56), (3.782, .3), (3.794, 0), (3.782, -.3)]),
-    dlo=smooth_closed([(.97, 1.012), (1.10, 1.078), (1.28, 1.170), (1.50, 1.252), (1.78, 1.292), (2.10, 1.290), (2.36, 1.258), (2.56, 1.200), (2.665, 1.135, 'c'), (2.560, 1.062, 'c'), (2.2, 1.044), (1.55, 1.026)]),
-    door=smooth_closed([(.865, .980), (.81, .85), (.788, .65), (.792, .45), (.83, .30), (.90, .275), (1.55, .275), (1.85, .30), (2.02, .42), (2.10, .62), (2.14, .82), (2.115, .975), (2.07, 1.034), (1.4, 1.018)]),
-    fender_cut=[(.800, .05), (.788, .45), (.800, .80), (.862, .970), (.90, 1.005), (1.0, 1.3)],
-    bumper_cut=[(-1.2, .772), (-.80, .772), (-.62, .700), (-.45, .610), (-.30, .580)],
-    rbumper_cut=[(4.15, .660), (3.85, .660), (3.60, .640), (3.35, .600), (3.22, .580)],
-)
-KID = rounded([(.018, .745, .03), (.150, .752, .05), (.222, .690, .05), (.215, .46, .05), (.165, .362, .04), (.040, .355, .03), (.018, .40, .03)], .03, 8)
-LOW = rounded([(-.3, .300, 0), (.36, .300, .02), (.42, .222, .02), (-.3, .205, 0)], .01, 8); CORNER = rounded([(.520, .505), (.705, .520), (.745, .330), (.700, .245), (.510, .245), (.47, .33)], .030)
-LAMP = ((-.565, .640, .740), (0, 1, 0), (.82, 0, .572)); LP = rounded([(-.255, -.105), (-.250, -.028), (-.05, .020), (.150, .130), (.195, .115), (.170, .020), (.075, -.070), (-.10, -.098)], .016, 8)
-TL = rounded([(.375, .915), (.66, .930), (.835, .905), (.855, .80), (.780, .775), (.700, .820), (.39, .845)], .022); VENT = rounded([(.445, .700), (.600, .715), (.660, .700), (.595, .665), (.455, .655)], .010)
-RB = rounded([(-.02, .400, 0), (.30, .400, .02), (.62, .330, .03), (.72, .36, .03), (1.3, .33, 0), (1.3, .05, 0), (-.02, .05, 0)], .02, 8); REF = rounded([(.735, .56), (.795, .56), (.80, .44), (.765, .42)], .010)
+"""BMW M4 Competition (G82) on the licensed model by SLB (CC BY 4.0, source/bmw-m4-g82/LICENSE.txt). Panels and cabin are separate in the source; tyres, brakes and everything under the skin are ours."""
+import os, sys
+import numpy as np
+from lib import bl, mech, imported, licensed
+from lib.kit import turned
+from lib.licensed import SRC
+WB = 2.857; NOSE, TAIL, WIDTH = -.85, 3.93, .944; K = WB / 2.855 * 1.5125e-3; X0 = 1.53
+FRONT = dict(x=0, z=.342, R=.342, rw=.252, W=.275, track=.793, disc=.190); REAR = dict(x=WB, z=.342, R=.342, rw=.257, W=.285, track=.793, disc=.185)
+OBJ = os.path.join(SRC, 'bmw-m4-g82', 'car.obj.gz'); PIVOT = dict(Hood=(.68, 0, 1.0), Door_Left=(.72, -.90, .60), Door_Right=(.72, .90, .60), Trunk=(3.32, 0, 1.08), RearWing=(3.74, 0, 1.05), Engine=(.13, 0, .365), Transmission=(.85, 0, .34), Steering_Wheel=(1.13, -.39, .87))
+WHEELS = ['mesh', 'double5', 'blade10']; EYE = (1.78, .39, 1.13); PAINT = ((.006, .120, .052), .6, .26, dict(coat=1, coat_r=.012, flake=.16))
+MAT = dict(Material='Glass', Material_001='Paint', Material_002='Carbon', Material_003='BlackGloss', Material_004='BlackPlastic', Material_005='BlackSatin', Material_006='Alcantara', Material_007='Leather', Material_008='LeatherSoft', Material_010='BlackSatin', Material_011='Chrome', Material_012='BlackGloss', Material_013='Steel', Material_015='Blue', Material_016='LampGlass', Material_017='Carbon',
+           Material_018='TailGlass', Material_019='BlackSatin', Material_020='Red', Material_021='BlackGloss', Material_022='LedRed', Material_023='TailGlass', Material_029='BlackSatin', Material_030='Carbon', Material_031='Screen', none='Reflector')
+WHEEL = ('model_3', 'model_3_001', 'model_21', 'model_22', 'model_23', 'model_24')
 
 
-def car(step=.012, hi=True, wheel='double5'):
-    k = Kit(sys.modules[__name__], step, hi); uf, ur = k.u_at(-.35), k.u_at(3.35)
-    lamp = inside(LAMP, LP, umax=k.u_at(-.1)); kid = inside('front', KID, umax=k.u_at(-.6)); low = inside('front', LOW, umax=k.u_at(-.55)); corner = inside('front', CORNER, umax=uf); vent = inside('side', VENT, vmin=6.4); tail = inside('rear', TL, umin=ur); rb = inside('rear', RB, umin=ur); ref = inside('rear', REF, umin=ur)
-    k.shell(front_holes=(kid, low, corner), fender_holes=(vent,), rear_holes=(rb, ref), lamp=lamp, tail=tail, roof_mat='Carbon'); k.glazing(1.0275, 2.045)
-    k.recess('FrontBumper', kid, k.front, .10, lip=.010, lip_mat='BlackGloss')
-    for z in np.arange(.400, .735, .036): k.add('FrontBumper', 'Kidney_Bar', k.cut(k.front, kid.grow(-.004), Field(lambda P, u, v, z=z: np.abs(P[:, 2] - z) - .0062)).mesh(offset=-.010, rim=(.003, .05, 2)), 'BlackGloss')
-    k.recess('FrontBumper', low, k.front, .09, mesh=LOW, moff=-.03, cell=.022); k.recess('FrontBumper', corner, k.front, .09, mesh=CORNER, moff=-.05, cell=.022)
-    k.recess('Fenders', vent, k.front, .04, lip=.005, lip_mat='BlackGloss'); k.badge_at('top', -.700, 0, .040, 'Hood', 'quarters', umax=k.u_at(-.2), vmax=1)
-    k.headlamp(lamp, k.front, depth=.12, wall=.118); k.projector(-.700, .530, .688, .034); k.projector(-.625, .665, .712, .034)
-    for a in (-.235, -.075): k.led('Headlights', inside(LAMP, rounded([(a, -.092), (a + .012, -.036), (a + .125, .012 if a > -.1 else -.008), (a + .125, -.002 if a > -.1 else -.022), (a + .026, -.046), (a + .016, -.092)], .003, 6), umax=k.u_at(-.1)), k.front, 'LedWhite', -.012, 'DRL')
-    k.led('Headlights', inside(LAMP, rounded([(.070, .050), (.158, .112), (.170, .102), (.082, .036)], .004, 6), umax=k.u_at(-.1)), k.front, 'LedWhite', -.012, 'DRL')
-    k.add('Taillights', 'Tail_Base', k.cut(k.rear, tail).mesh(offset=-.020, rim=(.001, .02, 1)), 'BlackGloss'); k.add('Taillights', 'Tail_Lens', k.cut(k.rear, tail.grow(-.001)).mesh(offset=-.0015, rim=(.002, .012, 2)), 'TailGlass')
-    k.led('Taillights', inside('rear', rounded([(.400, .895), (.66, .910), (.805, .888), (.826, .81), (.808, .803), (.788, .868), (.66, .888), (.400, .875)], .006), umin=ur), k.rear, 'LedRed', -.004); k.led('RearBumper', ref, k.rear, 'TailGlass', -.002, 'Reflector')
-    k.panel('RearBumper', rb.grow(-.001), k.rear, 'BlackGloss', name='Lower_Rear'); k.splitter(z=.125, xend=-.40, zs=.19, reach=.040, th=.012, mat='Carbon'); k.skirts(.45, 2.40, z=.160, mat='Carbon', out=.045)
-    k.mirror((1.10, .985, 1.055), ((1.03, .785, 1.000), (1.08, .88, .995)), (.10, .125, .070)); k.handle(1.90, .880, .21); k.wipers(((-.56, .05), (.0, .60))); k.liners()
-    k.hoop('RearWing', 'Lip_Spoiler', [(3.690, .625, 1.058), (3.745, .50, 1.092), (3.785, .28, 1.112), (3.795, 0, 1.116)], lambda f: .10 + .02 * (1 - f), .13, .26, mat='Carbon')
-    k.badge_at('front', 0, .935, .036, 'Trunk', 'quarters', vmax=1, umin=ur); k.text('M4', .040, (4.0, .52, .800 - .02), 'Trunk', spread=.038)
-    k.plate(.715, w=.50); k.diffuser(3.25, 3.86, .17, .28, .50, (.09, .21)); k.tips([(.395, .290, 3.885), (.520, .290, 3.865)], .050, L=.12, mat='BlackGloss')
-    E = (.13, 0, .365); k.running_gear(turned(mech.inline_six(E, hi, 'BlackGloss'), E), mech.gearbox((.52, 0, .34), .70, .160, .080, 1, hi, 'M STEPTRONIC'), .76, .80, prop=(1.28, 2.66, .30)); k.differential(WB, .345, .125)
-    k.exhaust([], (.95, .20, .20), [(1.6, .20, .18), (2.2, .24, .19), (2.75, .38, .24)], (3.40, .44, .30), [(.395, .290, 3.85), (.520, .290, 3.83)], .034, (.14, .34, .095))
-    k.tub(.70, 2.30, .775, .42, (.77, .81), 'Aluminium', (.86, .90), tank=(2.35, .36)); k.cabin(1.03, .945, 1.62, .70, shelf=(2.30, 3.05, .60, .90), rear_seats=True, screen=(.26, .10))
-    return k.assemble(wheel, PIVOT)
+def xf(c): return np.stack([c[:, 1] * K + X0, -c[:, 0] * K, c[:, 2] * K], 1)
 
 
-PIVOT = dict(Hood=(.66, 0, 1.0), Door_Left=(.85, -.89, .55), Door_Right=(.85, .89, .55), Trunk=(3.17, 0, 1.11), RearWing=(3.72, 0, 1.08), Engine=(.13, 0, .365), Transmission=(.85, 0, .34))
-WHEELS = ['double5', 'mesh', 'blade10']; EYE = (1.70, .365, 1.16)
+def rule(o, m, a, b):
+    c = (a + b) / 2; x, y, z = c; side = 'Right' if y > 0 else 'Left'; wide = a[1] < 0 < b[1]; w = b - a; ay = abs(y)
+    if o in WHEEL or m in ('Material_009', 'Material_014', 'Material_027'): return None
+    if min(abs(x), abs(x - WB)) < .36 and z < .72 and ay > .70 and max(w) < .72 and m not in ('Material_001', 'Material_004', 'Material_002', 'Material_005'): return None                 # hub caps and nuts with the maker's roundel
+    M = MAT[m]; small = max(w) < .13
+    if small and (x < -.72 and ay < .05 and z > .66 or x > 3.80 and ay < .06 and .88 < z < 1.0 or x > 3.78 and .33 < ay < .44 and z > .92 or x < -.76 and .17 < ay < .26 and .62 < z < .68 or abs(x - .51) < .04 and ay > .88 and .67 < z < .73 or 1.12 < x < 1.18 and -.43 < y < -.35 and .84 < z < .90 or 1.88 < x < 1.95 and ay > .30 and .94 < z < 1.01 or z > .69 and x < -.74 and ay < .05): return None   # maker's roundels and scripts: no rights
+    if m == 'Material_031' and not (w[1] > .3 and w[2] > .1): return 'Steering_Wheel|BlackGloss' if ay > .2 else 'Dashboard|BlackGloss'          # button textures of the source are not carried over
+    if m == 'Material_017': return 'Body|Carbon'
+    if m == 'Material_001':
+        if b[0] < -.19 and z < .75 and not (small and ay > .8 and x > -.3): return 'FrontBumper|Paint'
+        if wide and b[0] < .72: return 'Hood|Paint'
+        if b[0] < .84 and w[0] > 1 and ay > .7: return 'Fenders|Paint'
+        if .60 < a[0] and b[0] < 2.10 and ay > .75: return f'Door_{side}|Paint'
+        if wide and a[0] > 3.28 and z > .74: return 'Trunk|Paint'
+        if wide and a[0] > 3.05 or x > 3.5 and small: return 'RearBumper|Paint'
+        return 'Body|Paint'
+    if .80 < a[0] and b[0] < 1.16 and ay > .69 and z > .90 and m in ('Material_002', 'Material_003', 'Material_004', 'Material_005', 'Material_011', 'Material_013', 'Material_016', 'Material_012', 'Material_020', 'Material_029'): return f'Door_{side}|' + ('Mirror' if m == 'Material_011' and w[1] > .1 and w[2] > .1 else 'LedAmber' if m == 'Material_016' else M)
+    if b[0] < -.05 and z > .56 and ay > .38 and m in ('Material_016', 'Material_013', 'Material_015', 'Material_011', 'none', 'Material_005', 'Material', 'Material_010', 'Material_008', 'Material_003', 'Material_007', 'Material_012'):
+        return 'Headlights|' + (dict(Material_016='LampGlass', Material_013='LampDark', Material_015='Blue', Material_011='Reflector', none='Reflector', Material='Lens', Material_005='LampDark', Material_003='LedWhite').get(m, 'LampDark') if not (m == 'Material_016' and w[0] < .40) else 'LedWhite')
+    if x > 3.30 and z > .76 and m in ('Material_018', 'Material_020', 'Material_021', 'Material_022', 'Material_023') or x > 3.33 and m in ('Material_003', 'Material_016', 'Material_013', 'Material_011') and .8 < z < .94 and ay > .25: return 'Taillights|' + M
+    if m == 'Material_003' and wide and x > 3.6 and z > 1.0: return 'RearWing|Carbon'
+    if m == 'Material': return 'Body|Glass' if wide or x > 2.0 else f'Door_{side}|Glass'
+    if m == 'Material_012':
+        if x < -.60: return 'FrontBumper|BlackGloss'
+        if w[0] > 4: return 'Body|Underbody'
+        if x > 3.6: return 'RearBumper|BlackGloss'
+        return 'Body|Frit'
+    if x > 2.65 and z > .8 and wide and z > 1.2: return 'Body|' + ('LedRed' if m == 'Material_016' else 'LampDark')
+    if x > 3.0 and z < .72:
+        if m in ('Material_013', 'Material_011', 'Material_004', 'Material_005') and .28 < ay < .62 and w[1] < .16 and w[2] < .16 and z < .42: return 'Exhaust|' + ('Gap' if m == 'Material_005' else 'BlackGloss')
+        return 'RearBumper|' + ('LedRed' if m in ('Material_020', 'Material_022') else 'BlackPlastic' if m == 'Material_013' else M)
+    if x > 3.3 and (z > .70): return 'Trunk|' + M
+    if b[0] < -.30: return 'FrontBumper|' + ('BlackGloss' if m == 'Material_004' and ay < .40 and z > .25 else 'BlackSatin' if m in ('Material_013', 'Material_011') else M)
+    if m == 'Material_003' and .3 < a[0] and b[0] < .70 and ay > .85 and z < .82: return 'Fenders|BlackGloss'
+    if x < .72 and ay > .84 and small: return 'Fenders|' + M
+    if x < .72 and z > .88 and w[2] < .16: return 'Body|BlackPlastic'                                                          # wiper cowl
+    if m == 'Material_004' and w[0] > 1.5 and ay > .8: return 'Body|BlackGloss'
+    if .62 < a[0] and b[0] < 2.10 and ay > .66 and w[1] < .24 and z < 1.02 and m not in ('Material_006',): return f'Door_{side}|' + M      # door cards, handles, seals
+    if m == 'Material_003': return 'Body|BlackGloss' if ay > .45 or z > 1.2 else 'Interior|BlackGloss'
+    # cabin
+    if 1.0 < x < 1.24 and -.60 < y < -.18 and .70 < z < 1.05 and w[1] < .42: return 'Steering_Wheel|' + ('LeatherWheel' if m in ('Material_010', 'Material_007') and w[2] > .25 else M)
+    if x < 1.12 and z > .62 and m not in ('Material_004',) or m == 'Material_031': return 'Dashboard|' + M
+    if 1.1 < x < 2.95 and .10 < ay < .66 and m in ('Material_006', 'Material_007', 'Material_008', 'Material_030', 'Material_004', 'Material_005', 'Material_013') and z < 1.26 and w[0] < 1: return 'Seats|' + M
+    return 'Interior|' + ('Headliner' if z > 1.2 and wide else M)
+
+
+def rim_rule(part):
+    def f(o, m, a, b):
+        x, y, z = (a + b) / 2; k = ('F' if x < WB / 2 else 'R') + ('R' if y > 0 else 'L')
+        if part == 'Rim' and o in ('model_3', 'model_3_001'): return k + '|RimDark'
+        if part == 'Caliper' and o == 'model_24' and max(b - a) > .10: return k + '|Caliper'
+    return f
+
+
+def car(step=.012, hi=True, only=None):
+    bl.SPEC['Paint'] = PAINT; P = {}; put = lambda n, *o: P.setdefault(n, []).extend(o); objs = {}; C = sys.modules[__name__]
+    S = imported.parse(OBJ, xf); ext = licensed.sort(S, rule, 0, scene=False)
+    for n, L in ext.items(): put(n, *L)
+    licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('Fenders', 'BlackPlastic', .012), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .014), ('Door_Right', 'BlackSatin', .014), ('Body', 'BlackSatin', .014)))
+    licensed.corners(objs, S, licensed.sort(S, rim_rule('Rim'), 0, scene=False), (FRONT, REAR), ('275/35 ZR19', '285/30 ZR20'), hi, disc=None, calipers=licensed.sort(S, rim_rule('Caliper'), 0, scene=False))
+    k = licensed.Rig(C, hi); E = (.13, 0, .365); k.running_gear(turned(mech.inline_six(E, hi, 'BlackGloss'), E), mech.gearbox((.52, 0, .34), .70, .160, .080, 1, hi, 'M STEPTRONIC'), .76, .80, prop=(1.28, 2.66, .30)); k.differential(WB, .345, .125)
+    k.exhaust([], (.95, .20, .20), [(1.6, .20, .18), (2.2, .24, .19), (2.75, .38, .24)], (3.40, .44, .30), [(.38, .33, 3.72), (.50, .33, 3.70)], .034, (.14, .34, .095)); k.tub(.70, 2.30, .775, .42, (.77, .81), 'Aluminium', (.84, .88), engine_front=True, tank=(2.35, .36))
+    for n, v in k.parts.items(): put(n, *v)
+    mid = (WB / 2, 0, .4); return objs | {n: bl.join(n, v, PIVOT.get(n) or mid) for n, v in P.items()}

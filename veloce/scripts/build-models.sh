@@ -10,10 +10,10 @@ pack() { npx gltfpack -i "$1" -o "$2" -cc -kn -km "${@:3}"; }
 for pair in "${CARS[@]}"; do
   mod="${pair%%:*}"; id="${pair##*:}"
   $PY blender/build.py "$mod" --lo --step "${STEP:-.013}" --glb "$TMP/$id.glb" --wheels "$TMP/$id.w.glb" --ao "${AO:-24}" --shadow "public/tex/$id.shadow.webp"
-  pack "$TMP/$id.glb" "public/models/$id.glb" -vp 15 -vn 12 -si ${SI:-0.72} -se 0.002 &
-  pack "$TMP/$id.glb" "public/models/$id.lod1.glb" -vp 14 -vn 10 -si ${SI1:-0.26} -se 0.0025 &
-  pack "$TMP/$id.w.glb" "public/models/$id.wheels.glb" -vp 14 -vn 10 -si 0.7 &
-  wait
+  pack "$TMP/$id.glb" "public/models/$id.glb" -vp 15 -vn 12 -si "${SI:-0.72}" -se 0.002 & A=$!
+  pack "$TMP/$id.glb" "public/models/$id.lod1.glb" -vp 14 -vn 10 -si "${SI1:-0.26}" -se 0.0025 & B=$!
+  pack "$TMP/$id.w.glb" "public/models/$id.wheels.glb" -vp 14 -vn 10 -si 0.7 & C=$!
+  wait $A; wait $B; wait $C     # one by one: a bare wait hides a failed pack
 done
 node -e '
 const fs=require("fs"),d="public/models/",o={};
