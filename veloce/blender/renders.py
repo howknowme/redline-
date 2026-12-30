@@ -9,7 +9,7 @@ src, ident, out = sys.argv[1:4]; kinds = (sys.argv[4] if len(sys.argv) > 4 else 
 V = {  # camera position, target, lens, size, final crop height as share of width
     'side': ((1.23, -11.5, .75), (1.23, 0, .60), 72, (900, 340)),
     'card': ((-5.9, -5.2, 1.25), (1.12, 0, .56), 58, (1200, 620)),
-    'hero': ((-5.6, -4.3, 1.15), (1.05, 0, .58), 56, (1920, 1000)),
+    'hero': ((-5.6, -4.3, 1.15), (1.05, 0, .58), 56, (1600, 834)),
     'silhouette': ((1.23, -11.5, .75), (1.23, 0, .60), 72, (1400, 530)),
 }
 os.makedirs(out, exist_ok=True)
@@ -27,5 +27,5 @@ for k in kinds:
         for o in bpy.data.objects:
             if o.type == 'LIGHT': o.hide_render = o.name != 'Key_Overhead'
         sc.world.node_tree.nodes['Background'].inputs[1].default_value = .02; fl.hide_render = True
-    f = os.path.join('/tmp', f'{ident}.{k}.png'); bl.render(f, w, h, spp, transparent=True); im = Image.open(f).convert('RGBA') if k == 'silhouette' else soften(Image.open(f))
+    f = os.path.join('/tmp', f'{ident}.{k}.png'); bl.render(f, w, h, spp // 2 if k == 'hero' else spp, transparent=True); im = Image.open(f).convert('RGBA') if k == 'silhouette' else soften(Image.open(f))
     im.save(os.path.join(out, 'silhouette.webp' if k == 'silhouette' else f'{ident}.{k}.webp'), quality=88, method=6); print(k, im.size, flush=True)
