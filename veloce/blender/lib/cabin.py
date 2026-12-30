@@ -46,7 +46,7 @@ def seat(x, y, z, shell='Carbon', trim='Leather', hi=True):
     return out
 
 
-def steering_wheel(c, tilt=math.radians(24), R=.178, mark='Red', hi=True, label=True):
+def steering_wheel(c, tilt=math.radians(24), R=.178, mark='Red', hi=True, label=True, emblem='Chrome'):
     """Local XY = wheel plane, +Z towards the driver, +Y up."""
     out = []; M = Tr(Vector(c)) @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ Rx(-tilt)
     def add(o): o.matrix_basis = M @ o.matrix_basis; out.append(o); return o
@@ -64,7 +64,7 @@ def steering_wheel(c, tilt=math.radians(24), R=.178, mark='Red', hi=True, label=
         add(bl.cyl('Wheel_Dial', .010, .010, (s * .070, -.036, .010), 'Aluminium', 'z', 24, bev=.001))
         add(bl.extrude('Paddle', smooth_closed([(.060, .055), (.125, .070), (.145, .030), (.140, -.020), (.075, -.010)], 6) * np.array([s, 1]), .004, 'Carbon', Tr(0, 0, -.034), .001))
     add(bl.extrude('Spoke_Low', smooth_closed([(-.030, -.035), (.030, -.035), (.016, -.10), (.019, -.170), (-.019, -.170), (-.016, -.10)], 6), .014, 'Aluminium', None, .003))
-    add(bl.lathe('Airbag', [(0, .022), (.030, .021), (.050, .016), (.058, .006), (.058, -.02), (0, -.02)], 'Leather', 48)); add(bl.lathe('Emblem', [(0, .026), (.012, .0255), (.0145, .022)], 'Gold', 32))
+    add(bl.lathe('Airbag', [(0, .022), (.030, .021), (.050, .016), (.058, .006), (.058, -.02), (0, -.02)], 'Leather', 48)); add(bl.lathe('Emblem', [(0, .026), (.012, .0255), (.0145, .022)], emblem, 32))
     add(bl.cyl('Column', .040, .20, (0, 0, -.12), 'BlackPlastic', 'z', 28, bev=.006))
     add(bl.tube('Stalk', [(.04, .01, -.06), (.11, .035, -.055), (.16, .045, -.05)], .007, 'BlackPlastic', 10, 4)); add(bl.tube('Stalk', [(-.04, .01, -.06), (-.11, .035, -.055), (-.16, .045, -.05)], .007, 'BlackPlastic', 10, 4))
     return out, M

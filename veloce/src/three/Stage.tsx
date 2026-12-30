@@ -65,7 +65,7 @@ function Director() {
     if (s.section !== 'hero' && s.section !== 'configure' && !stage.drag && s.section !== 'engineering') { stage.yaw += (Math.round(stage.yaw / 360) * 360 - stage.yaw) * damp(1.6, dt); stage.pitch *= 1 - damp(1.6, dt); }
     const go = (k: 'doors' | 'hood' | 'inside' | 'lights' | 'focus', on: number, sp: number) => { L[k] += (on - L[k]) * damp(sp, dt); if (Math.abs(on - L[k]) < .0005) L[k] = on; };
     go('doors', s.doors && !s.interior ? 1 : 0, 3); go('hood', s.hood ? 1 : 0, 3); go('lights', s.lights ? 1 : 0, 6); go('inside', s.interior ? 1 : 0, 2.6); go('focus', s.focus ? 1 : 0, 3.4);
-    L.spin += (stage.speed / 3.6 / r.rig.tyre) * dt; r.pose(stage.explode, L.doors, L.hood, L.spin); r.setLights(L.lights * (s.ready ? 1 : 0), cam.position); r.chase(dt);
+    L.spin += (stage.speed / 3.6 / r.rig.tyre) * dt; r.pose(stage.explode, L.doors, L.hood, L.spin, L.inside); gl.toneMappingExposure = 1.02 + L.inside * 1.1; r.setLights(L.lights * (s.ready ? 1 : 0), cam.position); r.chase(dt);
     const comps = componentsFor(s.carId); const act = s.section === 'engineering' ? comps.find((c) => c.id === (s.hover ?? s.focus)) ?? null : null;
     tmp.c.set(byId(s.carId).theme.accent); r.focus(act ? act.parts : null, !!s.focus && act?.id === s.focus, dt, tmp.c);
     // swap choreography

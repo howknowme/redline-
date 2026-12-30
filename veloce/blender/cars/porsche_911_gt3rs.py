@@ -698,7 +698,7 @@ def interior(P, put, hi):
     for y in (D, -D): put('Interior', *cabin.seat(1.30, y, .175, hi=hi))
     put('Interior', bl.box('Carpet', (1.10, 1.36, .010), (1.12, 0, .186), 'Alcantara', .004), bl.box('Tunnel', (1.25, .23, .22), (1.20, 0, .27), 'Alcantara', .03, seg=3))
     put('Interior', bl.cage('Rear_Shelf', [(1.80, -.60, .42), (1.80, .60, .42), (1.95, .60, .62), (1.95, -.60, .62), (2.30, .52, .72), (2.30, -.52, .72), (2.62, .36, .86), (2.62, -.36, .86)], [[0, 1, 2, 3], [3, 2, 4, 5], [5, 4, 6, 7]], 'Alcantara', 2, .01))
-    w, M = cabin.steering_wheel((.945, D, .765), hi=hi); put('Steering_Wheel', *w)
+    w, M = cabin.steering_wheel((.945, D, .765), hi=hi, emblem='Gold'); put('Steering_Wheel', *w)
     for s, n in ((1, 'Right'), (-1, 'Left')): put('Door_' + n, *cabin.door_card(s, S, None, .60, .72, 1.62, hi))
     put('Interior', bl.box('Room_Mirror', (.018, .20, .052), (1.02, 0, 1.105), 'BlackPlastic', .010, seg=3), bl.box('Room_Mirror_Glass', (.002, .188, .042), (1.030, 0, 1.105), 'Chrome', .0))
 

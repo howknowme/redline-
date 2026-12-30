@@ -80,7 +80,7 @@ export class CarRig {
 
   private explodeT = 0;
   /** Every part flies along its own vector inside its own time window; doors and hood keep their hinges. */
-  pose(explode: number, doors: number, hood: number, spin: number) {
+  pose(explode: number, doors: number, hood: number, spin: number, inside = 0) {
     this.explodeT = explode;
     for (const p of this.parts.values()) {
       const m = this.moves[p.name]; const k = m ? ease((explode - m.a) / (m.b - m.a)) : 0; p.node.position.copy(p.home); E.set(0, 0, 0);
@@ -90,7 +90,7 @@ export class CarRig {
       if (hood > 0 && p.name === 'Trunk') { E.z += .72 * hood * (1 - k); }
       if (hood > 0 && p.name === 'RearWing') { const t = this.parts.get('Trunk'); if (t) { const a = .72 * hood * (1 - k); V.copy(p.home).sub(t.home).applyAxisAngle(AXZ, a); p.node.position.add(V.add(t.home).sub(p.home)); E.z += a; } }
       if (SPIN.test(p.name)) E.z += spin;
-      p.node.quaternion.setFromEuler(E); p.u.uAO.value = 1 - .8 * Math.max(k, explode * .85, p.name === 'Interior' || p.name === 'Steering_Wheel' ? doors * .5 : 0);
+      p.node.quaternion.setFromEuler(E); p.u.uAO.value = 1 - .8 * Math.max(k, explode * .85, p.name === 'Interior' || p.name === 'Steering_Wheel' ? doors * .5 : 0, inside * .9);
     }
   }
 
