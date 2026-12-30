@@ -9,6 +9,7 @@ export function Hero() {
   const { carId, pending, ready, selectCar, inspect, set } = useStore(); const id = pending ?? carId; const c = byId(id); const n = CARS.findIndex((x) => x.id === id) + 1;
   return (
     <section id="hero" className={`hero ${ready ? 'in' : ''} ${inspect ? 'inspecting' : ''}`} aria-label="Главный экран">
+      <div className="hero-in">
       <div className="hero-side" aria-hidden><span>{String(n).padStart(2, '0')}</span><i /><span>{CARS.length}</span></div>
       <div className="hero-l" data-ui>
         <p className="eyebrow">{c.paint} · {c.year}</p>
@@ -29,6 +30,7 @@ export function Hero() {
         })}</div>
       </div>
       <div className="hint" aria-hidden><i />Листайте</div>
+      </div>
     </section>
   );
 }

@@ -93,9 +93,9 @@ function Director() {
       const c = -r.center.x; tmp.eye.set(r.rig.eye[0] + c, r.rig.eye[1], r.rig.eye[2]); tmp.e.set(THREE.MathUtils.degToRad(-13 + stage.look.pitch), THREE.MathUtils.degToRad(90 + stage.look.yaw), 0); tmp.q2.setFromEuler(tmp.e);
       const mid = tmp.focus.set(r.rig.eye[0] - .16 + c, 1.35, 2.6); const t = inside; tmp.a.multiplyScalar((1 - t) * (1 - t)).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(tmp.eye, t * t); tmp.q.slerp(tmp.q2, clamp(t * 1.15));
     }
-    cam.position.copy(tmp.a); cam.quaternion.copy(tmp.q); const kick = stage.speed > 1 && !s.reduced ? stage.speed / 420 : 0; const fov = lerp(p.fov + kick * 5, 62, inside) * (cam.aspect < 1 ? 1.0 : 1);
+    cam.position.copy(tmp.a); cam.quaternion.copy(tmp.q); const kick = stage.speed > 1 && !s.reduced ? stage.speed / 420 : 0; const mobile = cam.aspect < 1; const fov = lerp(p.fov + kick * 5, mobile ? 76 : 62, inside);
     if (kick) { cam.position.y += Math.sin(performance.now() * .031) * .004 * kick; }
-    cam.fov = fov; cam.near = inside > .5 ? .03 : .1; cam.far = 80; const sh = (1 - inside) * (1 - f * .25); const mobile = cam.aspect < 1; cam.setViewOffset(size.width, size.height, -(mobile ? (Math.abs(p.sx) > .5 ? p.sx : 0) : p.sx) * size.width * sh, (p.sy + (mobile && p.sx > -.5 && p.sx < 0 ? .17 : 0)) * size.height * sh, size.width, size.height); cam.updateProjectionMatrix();
+    cam.fov = fov; cam.near = inside > .5 ? .03 : .1; cam.far = 80; const sh = (1 - inside) * (1 - f * .25); cam.setViewOffset(size.width, size.height, -(mobile ? (Math.abs(p.sx) > .5 ? p.sx : 0) : p.sx) * size.width * sh, ((mobile ? p.my : p.sy) * sh + (mobile ? .20 * inside : 0)) * size.height, size.width, size.height); cam.updateProjectionMatrix();
     scene.environmentRotation.y = (1 - stage.intro) * 2.4 + px * .12;
     if (act && r.anchor(act.anchor, act.offset, tmp.a)) { h.localToWorld(tmp.a.sub(h.position)); tmp.a.project(cam); stage.anchor.x = (tmp.a.x * .5 + .5) * size.width; stage.anchor.y = (-tmp.a.y * .5 + .5) * size.height; stage.anchor.on = true; } else stage.anchor.on = false;
   });

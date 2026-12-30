@@ -15,6 +15,8 @@ export const ORDER: Section[] = ['hero', 'engineering', 'configure', 'performanc
 function measure() {
   const vh = innerHeight; const r = {} as Record<Section, Range>;
   for (const id of ORDER) { const e = $(id); if (!e) return; const top = e.getBoundingClientRect().top + scrollY; r[id] = { top, h: e.offsetHeight, end: top + Math.max(0, e.offsetHeight - vh) }; }
+  // portrait: the car sits in the gap between the big word and the text block
+  const l = document.querySelector<HTMLElement>('.hero-l'); if (l) POSES.hero.my = .5 - (vh * .29 + l.offsetTop) / 2 / vh;
   R = r; const e = r.engineering, at = (k: number) => e.top + (e.end - e.top) * k;
   keys = [
     { y: 0, p: POSES.hero }, { y: vh * .08, p: POSES.hero }, { y: e.top, p: POSES.engIn }, { y: at(.45), p: POSES.engMid }, { y: at(.95), p: POSES.engOut },
@@ -23,7 +25,10 @@ function measure() {
   ];
 }
 function update(y: number) {
-  if (!R) return; let i = 0; while (i < keys.length - 2 && y > keys[i + 1].y) i++;
+  if (!R) return; const hero = document.querySelector<HTMLElement>('.hero-in');
+  // portrait: the hero text stays in place and dissolves, so it never slides over the car
+  if (hero) { const o = innerWidth < 900 ? 1 - smooth((y / innerHeight - .10) / .24) : 1; hero.style.opacity = o < 1 ? o.toFixed(3) : ''; hero.style.visibility = o < .02 ? 'hidden' : ''; }
+  let i = 0; while (i < keys.length - 2 && y > keys[i + 1].y) i++;
   const a = keys[i], b = keys[i + 1]; stage.pose = mixPose(a.p, b.p, smooth((y - a.y) / Math.max(1, b.y - a.y)));
   if (y > R.map.top - innerHeight * .15 && y < R.outro.top - innerHeight * .8) stage.pose.vis = 0; else stage.pose.vis = clamp(stage.pose.vis * 1.6);
   const e = R.engineering, E = e.end - e.top; stage.explode = y < e.end ? clamp((y - e.top - E * .06) / (E * .74)) : 1 - clamp((y - e.end) / (R.configure.top - e.end) * 1.25);

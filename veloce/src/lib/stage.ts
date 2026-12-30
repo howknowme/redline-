@@ -1,15 +1,15 @@
 /** Mutable per-frame state shared by the scroll timeline, pointer input and the WebGL rig. Never triggers React renders. */
-export interface Pose { az: number; el: number; r: number; tx: number; ty: number; sx: number; sy: number; fov: number; vis: number }
+export interface Pose { az: number; el: number; r: number; tx: number; ty: number; sx: number; sy: number; /** vertical shift on portrait screens */ my: number; fov: number; vis: number }
 export const POSES = {
-  hero: { az: -40, el: 6, r: 7.5, tx: 0, ty: .54, sx: .07, sy: -.02, fov: 30, vis: 1 },
-  engIn: { az: -58, el: 12, r: 10.4, tx: 0, ty: .62, sx: -.15, sy: -.01, fov: 30, vis: 1 },
-  engMid: { az: -22, el: 15, r: 12.6, tx: .1, ty: 1.02, sx: -.15, sy: 0, fov: 30, vis: 1 },
-  engOut: { az: 40, el: 17, r: 13.0, tx: .2, ty: 1.05, sx: -.15, sy: 0, fov: 30, vis: 1 },
-  configure: { az: -46, el: 8, r: 9.6, tx: 0, ty: .55, sx: -.13, sy: -.02, fov: 30, vis: 1 },
-  perfIn: { az: 0, el: 3.2, r: 9.6, tx: 0, ty: .60, sx: 0, sy: .075, fov: 30, vis: 1 },
-  perfOut: { az: 14, el: 2.4, r: 9.0, tx: 0, ty: .60, sx: 0, sy: .075, fov: 34, vis: 1 },
-  gone: { az: 70, el: 6, r: 13, tx: 0, ty: .6, sx: -.95, sy: 0, fov: 30, vis: 0 },
-  outro: { az: 138, el: 6, r: 9.2, tx: 0, ty: .55, sx: .17, sy: -.05, fov: 30, vis: 1 },
+  hero: { az: -40, el: 6, r: 7.5, tx: 0, ty: .54, sx: .07, sy: -.02, my: .05, fov: 30, vis: 1 },
+  engIn: { az: -58, el: 12, r: 10.4, tx: 0, ty: .62, sx: -.15, sy: -.01, my: .21, fov: 30, vis: 1 },
+  engMid: { az: -22, el: 15, r: 12.6, tx: .1, ty: 1.02, sx: -.15, sy: 0, my: .22, fov: 30, vis: 1 },
+  engOut: { az: 40, el: 17, r: 13.0, tx: .2, ty: 1.05, sx: -.15, sy: 0, my: .22, fov: 30, vis: 1 },
+  configure: { az: -46, el: 8, r: 9.6, tx: 0, ty: .55, sx: -.13, sy: -.02, my: .16, fov: 30, vis: 1 },
+  perfIn: { az: 0, el: 3.2, r: 9.6, tx: 0, ty: .60, sx: 0, sy: .075, my: .075, fov: 30, vis: 1 },
+  perfOut: { az: 14, el: 2.4, r: 9.0, tx: 0, ty: .60, sx: 0, sy: .075, my: .075, fov: 34, vis: 1 },
+  gone: { az: 70, el: 6, r: 13, tx: 0, ty: .6, sx: -.95, sy: 0, my: 0, fov: 30, vis: 0 },
+  outro: { az: 138, el: 6, r: 9.2, tx: 0, ty: .55, sx: .17, sy: -.05, my: .12, fov: 30, vis: 1 },
 } satisfies Record<string, Pose>;
 
 export const stage = {

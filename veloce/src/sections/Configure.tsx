@@ -6,7 +6,7 @@ import { stage } from '../lib/stage';
 import { Btn } from '../ui/bits';
 
 const PAINTS: [string, string][] = [['#c4060c', 'Guards Red'], ['#f05a00', 'Lava Orange'], ['#f5c400', 'Racing Yellow'], ['#1c7a3e', 'Python Green'], ['#0b3fae', 'Shark Blue'], ['#3d1a6b', 'Ultraviolet'], ['#d9d9d6', 'Ice Grey'], ['#e9e8e4', 'White'], ['#5b6066', 'Arctic Grey'], ['#0c0d10', 'Jet Black']];
-const RIMS: [string, string][] = [['#8d9095', 'Серебро'], ['#111214', 'Чёрный'], ['#a5803e', 'Neodyme'], ['#1f3f8f', 'Синий'], ['#b0141c', 'Красный']];
+const RIMS: [string, string][] = [['#8d9095', 'Заводской'], ['#c3c6cb', 'Серебро'], ['#111214', 'Чёрный'], ['#a5803e', 'Neodyme'], ['#1f3f8f', 'Синий'], ['#b0141c', 'Красный']];
 const CALS: [string, string][] = [['#c8102e', 'Красный'], ['#e2b007', 'Жёлтый · PCCB'], ['#0c0c0e', 'Чёрный'], ['#8fd32a', 'Acid Green'], ['#1b52c4', 'Синий']];
 const CABS: [string, string][] = [['#16161a', 'Чёрный'], ['#5a1218', 'Bordeaux'], ['#6a4427', 'Cohiba'], ['#8c8a84', 'Crayon'], ['#1c2a44', 'Graphite Blue']];
 const FIN: [Finish, string][] = [['gloss', 'Глянец'], ['metallic', 'Металлик'], ['matte', 'Матовый']];

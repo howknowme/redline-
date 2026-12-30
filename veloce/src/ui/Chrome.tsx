@@ -15,11 +15,11 @@ export function Background() {
 
 /** Giant word behind the car. Fits the viewport width, reacts to the section and the cursor. */
 export function GiantType() {
-  const { carId, pending, section, ready } = useStore(); const car = byId(pending ?? carId); const box = useRef<HTMLDivElement>(null); const word = useRef<HTMLDivElement>(null); const speed = useRef<HTMLDivElement>(null);
+  const { carId, pending, section, ready, interior } = useStore(); const car = byId(pending ?? carId); const box = useRef<HTMLDivElement>(null); const word = useRef<HTMLDivElement>(null); const speed = useRef<HTMLDivElement>(null);
   const text = section === 'configure' ? car.paint : section === 'outro' ? 'VELOCE' : car.word;
   useEffect(() => { const fit = () => { const w = word.current; if (!w) return; w.style.fontSize = '100px'; const side = section === 'configure' && innerWidth > 899; w.style.left = side ? `${(innerWidth - 390) / 2}px` : ''; const k = ((side ? innerWidth - 390 : innerWidth) * (innerWidth < 700 ? (section === 'configure' ? .86 : .94) : side ? .88 : .945)) / Math.max(1, w.scrollWidth); w.style.fontSize = `${Math.min(100 * k, innerHeight * .60)}px`; }; fit(); document.fonts.ready.then(fit); addEventListener('resize', fit); return () => removeEventListener('resize', fit); }, [text, section]);
   useEffect(() => onFrame(() => { const b = box.current; if (!b) return; b.style.transform = `translate3d(${(-stage.px * 14).toFixed(1)}px, ${(-stage.py * 8 - stage.explode * 60).toFixed(1)}px, 0)`; if (speed.current && useStore.getState().section === 'performance') speed.current.textContent = String(Math.round(stage.speed)); }), []);
-  const show = ready && (section === 'hero' || section === 'configure' || section === 'outro');
+  const show = ready && !interior && (section === 'hero' || section === 'configure' || section === 'outro');
   return (
     <div className={`giant s-${section}`} ref={box} aria-hidden>
       <div ref={word} className={`word ${show ? 'show' : ''} ${section === 'configure' ? 'italic' : ''}`}>{show ? <Letters text={text} stagger={46} /> : text}</div>
