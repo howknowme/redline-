@@ -12,7 +12,14 @@ class Source:
         n = len(me.vertices); co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = xf(co.reshape(-1, 3))
         s.W, inv = np.unique(np.round(co, 5), axis=0, return_inverse=True); inv = inv.ravel()
         s.G = inv[np.array([p.vertices[:] for p in me.polygons])]; uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); s.uv = uv.reshape(-1, 3, 2)
-        s.mats = [m.name for m in me.materials]; s.mi = np.array([p.material_index for p in me.polygons])
+        s.mats = [m.name for m in me.materials]; s.mi = np.array([p.material_index for p in me.polygons]); s.finish()
+
+    @classmethod
+    def raw(cls, V, F, U, FU, mats, mi):
+        """From plain arrays: vertices (already in the car frame), faces, uvs, uv faces, material names and per-face index."""
+        s = cls.__new__(cls); s.W, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True); s.G = inv.ravel()[F]; s.uv = U[FU]; s.mats = mats; s.mi = mi; s.finish(); return s
+
+    def finish(s):
         ok = (s.G[:, 0] != s.G[:, 1]) & (s.G[:, 1] != s.G[:, 2]) & (s.G[:, 0] != s.G[:, 2]); s.G, s.uv, s.mi = s.G[ok], s.uv[ok], s.mi[ok]
         P = s.W[s.G]; N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); s.area = np.linalg.norm(N, axis=1) / 2; s.N = N / np.maximum(s.area * 2, 1e-12)[:, None]
         e = np.sort(np.concatenate([s.G[:, [0, 1]], s.G[:, [1, 2]], s.G[:, [2, 0]]]), 1); f = np.tile(np.arange(len(s.G)), 3); o = np.lexsort((e[:, 1], e[:, 0])); e, f = e[o], f[o]
@@ -37,6 +44,21 @@ class Source:
     def box(s, f): p = s.W[s.G[f].ravel()]; return p.min(0), p.max(0)
 
 
+def parse(path, xf):
+    """Obj from tools/gltf_to_obj.py -> {object: Source}, keeping the author's object names."""
+    V, U, F, FU, O = [], [], [], [], {}; o = m = None
+    for l in gzip.open(path, 'rt'):
+        if l.startswith('v '): V.append(l[2:].split())
+        elif l.startswith('vt'): U.append(l[3:].split())
+        elif l.startswith('f '): O.setdefault(o, []).append((m, [[int(i) - 1 for i in c.split('/')] for c in l[2:].split()]))
+        elif l.startswith('o '): o = l[2:].strip()
+        elif l.startswith('usemtl'): m = l[7:].strip()
+    V = xf(np.array(V, float)); U = np.array(U, float); out = {}
+    for n, fs in O.items():
+        ms = sorted({f[0] for f in fs}); I = np.array([f[1] for f in fs]); a, b = I[..., 0], I[..., 1]; us, inv = np.unique(a, return_inverse=True); out[n] = Source.raw(V[us], inv.reshape(a.shape), U, b, ms, np.array([ms.index(f[0]) for f in fs]))
+    return out
+
+
 def load(path, xf):
     """Opens a gzipped OBJ and returns {object name: Source}."""
     with tempfile.NamedTemporaryFile(suffix='.obj', delete=False) as t: t.write(gzip.open(path).read())
@@ -48,13 +70,45 @@ def load(path, xf):
     return out
 
 
-def refine(s, slot, names, levels=1, crease=32, quad=True):
+def outward(bm):
+    """Turn every skin patch to the side that sees open space. Patches end at folds and at edges shared by more than two faces."""
+    from mathutils import Vector; from mathutils.bvhtree import BVHTree
+    bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.normal_update(); T = BVHTree.FromBMesh(bm); seen = set(); flip = []; rng = np.random.default_rng(1); J = rng.normal(size=(5, 3)) * .35; J[0] = 0
+    for f0 in bm.faces:
+        if f0.index in seen: continue
+        st, isl = [(f0, 1)], []; seen.add(f0.index)
+        while st:
+            f, sg = st.pop(); isl.append((f, sg))
+            for l in f.loops:
+                e = l.edge
+                if len(e.link_loops) != 2: continue
+                m = next(k for k in e.link_loops if k is not l)
+                if m.face.index in seen: continue
+                same = m.vert is not l.vert; s2 = sg if same else -sg                      # neighbours wind the shared edge in opposite directions
+                if (f.normal * sg).dot(m.face.normal * s2) < .35: continue
+                seen.add(m.face.index); st.append((m.face, s2))
+        isl.sort(key=lambda q: -q[0].calc_area()); vote = 0.
+        for f, sg in isl[:60]:
+            c = f.calc_center_median(); a = f.calc_area()
+            for d in J:
+                v = (f.normal + Vector(d)).normalized()
+                if v.dot(f.normal) < .3: continue
+                for w in (1, -1):
+                    if T.ray_cast(c + v * w * .004, v * w, 30)[0] is None: vote += a * sg * w
+        for f, sg in isl:
+            if (sg > 0) != (vote >= 0): flip.append(f)
+    bmesh.ops.reverse_faces(bm, faces=flip); bm.normal_update()
+
+
+def refine(s, slot, names, levels=1, crease=32, quad=True, orient=False):
     """slot: per-face index into names ('Part|Material', -1 = drop). Rebuilds quads, subdivides with creased edges, returns {part: object}."""
     keep = slot >= 0; G, S, U = s.G[keep], slot[keep], s.uv[keep]; used, inv = np.unique(G, return_inverse=True); G = inv.reshape(G.shape)
     me = bpy.data.meshes.new('src'); me.from_pydata(s.W[used].tolist(), [], G.tolist())
     for n in names: me.materials.append(bl.mat(n.split('|')[1]))
     me.polygons.foreach_set('material_index', S.astype(np.int32)); me.polygons.foreach_set('use_smooth', np.ones(len(G), bool)); me.uv_layers.new(name='Src').data.foreach_set('uv', U.astype(np.float32).ravel()); me.validate()
-    bm = bmesh.new(); bm.from_mesh(me); cr = bm.edges.layers.float.new('crease_edge'); lim = math.radians(crease)
+    bm = bmesh.new(); bm.from_mesh(me)
+    if orient: outward(bm)
+    cr = bm.edges.layers.float.new('crease_edge'); lim = math.radians(crease)
     for e in bm.edges:
         sh = len(e.link_faces) != 2 or e.calc_face_angle(0) > lim; part = len(e.link_faces) == 2 and names[e.link_faces[0].material_index].split('|')[0] != names[e.link_faces[1].material_index].split('|')[0]
         e.smooth = not sh; e.seam = sh or part
@@ -75,9 +129,12 @@ def slim(o):
     uniq = list(dict.fromkeys(ms)); lut = np.zeros(max(us) + 1, np.int32); [lut.__setitem__(i, uniq.index(m)) for i, m in zip(us, ms)]; new = lut[mi]; me.materials.clear(); [me.materials.append(m) for m in uniq]; me.polygons.foreach_set('material_index', new); me.update()
 
 
-def lining(o, off=.0035, mat='Underbody', ratio=.35, where=None):
+def lining(o, off=.0035, mat='Underbody', ratio=.35, where=None, solid=0.):
     """Inner skin of a pressed panel, so an opened or detached part has a real back side."""
     q = o.copy(); q.data = o.data.copy(); q.name = o.name + '_Inner'; bl.link(q); b = bmesh.new(); b.from_mesh(q.data); paint = [i for i, m in enumerate(q.data.materials) if m.name.split('.')[0] in ('Paint', 'PaintSecond')]
+    if solid:  # skins that already have thickness need no second one
+        from mathutils.bvhtree import BVHTree
+        T = BVHTree.FromBMesh(b); near = lambda f: T.ray_cast(f.calc_center_median() - f.normal * .0004, -f.normal, solid)[0] is not None; bmesh.ops.delete(b, geom=[f for f in b.faces if near(f)], context='FACES')
     bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index not in paint or (where and not where(f.calc_center_median()))], context='FACES'); b.normal_update()
     for v, n in [(v, v.normal.copy()) for v in b.verts]: v.co -= n * off
     bmesh.ops.reverse_faces(b, faces=b.faces); b.to_mesh(q.data); b.free(); q.data.materials.clear(); q.data.materials.append(bl.mat(mat)); q.data.polygons.foreach_set('material_index', np.zeros(len(q.data.polygons), np.int32))

@@ -279,6 +279,11 @@ SPEC = {
     'Carbon':       ((.018, .018, .02), .0, .34, dict(coat=1, coat_r=.05, carbon=1)),
     'CarbonMatte':  ((.02, .02, .022), .0, .5, dict(carbon=1)),
     'BlackPlastic': ((.012, .012, .013), .0, .55, {}),
+    'Grille':       ((.012, .012, .013), .35, .42, dict(hexcut=1)),
+    'TrimColour':   ((.42, .05, .004), .0, .8, dict(sheen=.4, bump=(1500, .3))),
+    'HvOrange':     ((.85, .16, .0), .0, .42, {}),
+    'CarbonDisc':   ((.10, .10, .105), .1, .5, dict(bump=(900, .5))),
+    'RimDark':      ((.035, .036, .038), .9, .30, {}),
     'BlackGloss':   ((.006, .006, .007), .0, .12, dict(coat=1, coat_r=.02)),
     'Underbody':    ((.008, .008, .008), .0, .8, {}),
     'Gap':          ((.002, .002, .002), .0, .9, {}),
@@ -301,7 +306,7 @@ SPEC = {
     'Titanium':     ((.42, .38, .34), 1., .32, {}),
     'ExhaustHot':   ((.33, .27, .24), 1., .38, {}),
     'Caliper':      ((.75, .02, .02), .0, .3, dict(coat=1, coat_r=.05)),
-    'Rubber':       ((.014, .014, .015), .0, .82, dict(bump=(900, .15))),
+    'Rubber':       ((.030, .030, .031), .0, .78, dict(bump=(900, .15))),
     'Leather':      ((.028, .027, .028), .0, .55, dict(bump=(420, .35))),
     'Alcantara':    ((.034, .033, .035), .0, .95, dict(sheen=.6, bump=(1500, .3))),
     'Stitch':       ((.62, .02, .02), .0, .7, {}),
@@ -381,9 +386,26 @@ def mat(name):
         tc = N.new('ShaderNodeTexCoord'); no = N.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = x['bump'][0]; no.inputs['Detail'].default_value = 3
         bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = x['bump'][1]; bp.inputs['Distance'].default_value = .0008
         L.new(tc.outputs['Object'], no.inputs['Vector']); L.new(no.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+    if x.get('hexcut'): _hexcut(N, L, b)
     if x.get('carbon'): _carbon(N, L, b, rough)
     m['veloce'] = name
     return m
+
+
+def _hexcut(N, L, b, cell=.0115, wall=.17):
+    """Honeycomb grille: real see-through holes, projected along the dominant axis."""
+    ge = N.new('ShaderNodeNewGeometry'); P = N.new('ShaderNodeSeparateXYZ'); L.new(ge.outputs['Position'], P.inputs[0]); G = N.new('ShaderNodeSeparateXYZ'); L.new(ge.outputs['True Normal'], G.inputs[0])
+    def M(op, a, c=None, d=None):
+        n = N.new('ShaderNodeMath'); n.operation = op
+        for i, v in enumerate((a, c, d)):
+            if v is None: continue
+            if hasattr(v, 'links'): L.new(v, n.inputs[i])
+            else: n.inputs[i].default_value = v
+        return n.outputs[0]
+    ax, ay, az = (M('ABSOLUTE', G.outputs[i]) for i in range(3)); xy = M('MULTIPLY', M('GREATER_THAN', az, ax), M('GREATER_THAN', az, ay)); yy = M('MULTIPLY', M('GREATER_THAN', ay, ax), M('SUBTRACT', 1, xy)); mix = lambda t, p, q: M('ADD', M('MULTIPLY', t, p), M('MULTIPLY', M('SUBTRACT', 1, t), q)); X, Y, Z = (P.outputs[i] for i in range(3))
+    u = M('DIVIDE', mix(yy, X, Y), cell); v = M('DIVIDE', mix(xy, X, Z), cell * 1.7320508)
+    def d(o): p = M('ABSOLUTE', M('SUBTRACT', M('FLOORED_MODULO', M('ADD', u, o), 1), .5)); q = M('MULTIPLY', M('ABSOLUTE', M('SUBTRACT', M('FLOORED_MODULO', M('ADD', v, o), 1), .5)), 1.7320508); return M('MAXIMUM', p, M('ADD', M('MULTIPLY', p, .5), M('MULTIPLY', q, .8660254)))
+    L.new(M('GREATER_THAN', M('MINIMUM', d(0), d(.5)), .5 - wall / 2), b.inputs['Alpha'])
 
 
 def _paint(N, L, b, base, metal, rough, flake):
@@ -396,7 +418,7 @@ def _paint(N, L, b, base, metal, rough, flake):
     sc = node('ShaderNodeVectorMath', operation='SCALE'); sc.inputs['Scale'].default_value = flake; L.new(sub.outputs[0], sc.inputs[0]); ge = node('ShaderNodeNewGeometry'); add = node('ShaderNodeVectorMath', operation='ADD'); L.new(ge.outputs['Normal'], add.inputs[0]); L.new(sc.outputs[0], add.inputs[1]); nn = node('ShaderNodeVectorMath', operation='NORMALIZE'); L.new(add.outputs[0], nn.inputs[0]); L.new(nn.outputs[0], b.inputs['Normal'])
     wn = node('ShaderNodeSeparateColor'); L.new(vo.outputs['Color'], wn.inputs[0]); sp = node('ShaderNodeMapRange'); sp.inputs[1].default_value = .72; sp.inputs[4].default_value = .55; L.new(wn.outputs[2], sp.inputs[0]); gl = node('ShaderNodeMix', data_type='RGBA'); gl.inputs[7].default_value = (*[min(1, c * 1.9 + .018) for c in base], 1); L.new(sp.outputs[0], gl.inputs[0]); L.new(deep.outputs[2], gl.inputs[6]); L.new(gl.outputs[2], b.inputs['Base Color'])
     b.inputs['Metallic'].default_value = metal; n1 = node('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 7; mr = node('ShaderNodeMapRange'); mr.inputs[3].default_value = rough * .9; mr.inputs[4].default_value = rough * 1.12; L.new(tc.outputs['Object'], n1.inputs['Vector']); L.new(n1.outputs[0], mr.inputs[0]); L.new(mr.outputs[0], b.inputs['Roughness'])
-    pe = node('ShaderNodeTexNoise'); pe.inputs['Scale'].default_value = 210; pe.inputs['Detail'].default_value = 1; L.new(tc.outputs['Object'], pe.inputs['Vector']); bp = node('ShaderNodeBump'); bp.inputs['Strength'].default_value = .05; bp.inputs['Distance'].default_value = .0006; L.new(pe.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Coat Normal'])
+    pe = node('ShaderNodeTexNoise'); pe.inputs['Scale'].default_value = 210; pe.inputs['Detail'].default_value = 1; L.new(tc.outputs['Object'], pe.inputs['Vector']); bp = node('ShaderNodeBump'); bp.inputs['Strength'].default_value = .022; bp.inputs['Distance'].default_value = .0005; L.new(pe.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Coat Normal'])
     b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .028; b.inputs['Coat IOR'].default_value = 1.5
 
 

@@ -29,7 +29,7 @@ const DEFS: Record<string, Def> = {
   Rim: D('#8d9095', 1, .27, { envMapIntensity: 1.7 }), RimLip: D('#c0c2c6', 1, .16),
   Steel: D('#77797c', 1, .34, { detail: 'brushed' }), Disc: D('#5a5b5e', .9, .40, { detail: 'brushed' }), Aluminium: D('#a3a6aa', 1, .38), CastMetal: D('#5d6064', 1, .56, { detail: 'suede' }),
   Titanium: D('#75695d', 1, .32), ExhaustHot: D('#5d4a40', 1, .38), Caliper: D('#c8102e', 0, .3, coat),
-  Rubber: D('#0b0b0c', 0, .84, { envMapIntensity: .7, detail: 'suede' }),
+  Rubber: D('#161617', 0, .80, { envMapIntensity: .8, detail: 'suede' }),
   Leather: D('#16161a', 0, .52, { detail: 'grain', cabin: true }), Alcantara: D('#19191c', 0, .96, { detail: 'suede', cabin: true, sheen: .5, sheenRoughness: .6, sheenColor: '#55555c' }),
   Stitch: D('#a5121c', 0, .7, { cabin: true }), Screen: D('#05070a', 0, .1, { emissive: '#ffffff', emissiveIntensity: .8 }),
   // second-generation cars: castings, plating, hoses, trim, printed instruments
@@ -59,7 +59,7 @@ const DETAIL: Record<Detail, string> = {
 /** Lacquer: pigment deepens towards grazing angles, the clear coat keeps a faint orange peel close up. */
 const DEEP = 'float fz = 1. - abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb *= mix(1.12, .38, fz * fz);';
 const PEEL = `#include <clearcoat_normal_fragment_maps>
-  { vec3 op = vDet * 190.; float ow = fwidth(op.x) + fwidth(op.y) + fwidth(op.z); float ok = .012 * (1. - smoothstep(.6, 2.4, ow)); vec3 cx = normalize(cross(clearcoatNormal, vec3(.31, .93, .17))); clearcoatNormal = normalize(clearcoatNormal + cx * (vn(op) - .5) * ok + cross(clearcoatNormal, cx) * (vn(op + 23.) - .5) * ok); }`;
+  { vec3 op = vDet * 190.; float ow = fwidth(op.x) + fwidth(op.y) + fwidth(op.z); float ok = .006 * (1. - smoothstep(.6, 2.4, ow)); vec3 cx = normalize(cross(clearcoatNormal, vec3(.31, .93, .17))); clearcoatNormal = normalize(clearcoatNormal + cx * (vn(op) - .5) * ok + cross(clearcoatNormal, cx) * (vn(op + 23.) - .5) * ok); }`;
 
 /** Glass-like surfaces mirror the studio and take no baked occlusion. */
 const CLEAR = new Set(['Mirror', 'Glass']);

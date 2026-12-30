@@ -46,6 +46,8 @@ def build(look='dark', cx=1.3, catcher=False):
     for s in (1, -1): flag(f'Flag_{s}', (cx, 4.4 * s, 1.18), (cx, 0, .6), 9, .42)
     me = bpy.data.meshes.new('Floor'); me.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [[0, 1, 2, 3]]); m = bpy.data.materials.new('Floor'); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (*K['floor'], 1); b.inputs['Specular IOR Level'].default_value = .42
     no = m.node_tree.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 26; no.inputs['Detail'].default_value = 5; rr = m.node_tree.nodes.new('ShaderNodeMapRange'); rr.inputs[3].default_value = K['rough'] * .75; rr.inputs[4].default_value = K['rough'] * 1.35; m.node_tree.links.new(no.outputs[0], rr.inputs[0]); m.node_tree.links.new(rr.outputs[0], b.inputs['Roughness'])
+    nt = m.node_tree; N, L = nt.nodes.new, nt.links.new; ge = N('ShaderNodeNewGeometry'); ds = N('ShaderNodeVectorMath'); ds.operation = 'DISTANCE'; ds.inputs[1].default_value = (cx, 0, 0); L(ge.outputs['Position'], ds.inputs[0]); fa = N('ShaderNodeMapRange'); fa.interpolation_type = 'SMOOTHERSTEP'; fa.inputs[1].default_value = 3.4; fa.inputs[2].default_value = 9; L(ds.outputs['Value'], fa.inputs[0])  # the floor dissolves into the backdrop: no horizon line
+    mx = N('ShaderNodeMixShader'); tr = N('ShaderNodeBsdfTransparent'); L(fa.outputs[0], mx.inputs[0]); L(b.outputs[0], mx.inputs[1]); L(tr.outputs[0], mx.inputs[2]); L(mx.outputs[0], next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL').inputs[0])
     me.materials.append(m); f = bpy.data.objects.new('Floor', me); bl.coll('Studio').objects.link(f); f.is_shadow_catcher = catcher; return f
 
 
@@ -58,6 +60,15 @@ def zebra(objs):
     for o in objs:
         for i, x in enumerate(o.data.materials):
             if x.name.split('.')[0] in ('Paint', 'PaintSecond', 'Glass', 'LampGlass'): o.data.materials[i] = m
+
+
+def lamps_off():
+    """Showroom state: bulbs become unlit reflectors, as in a studio photograph."""
+    for m in bpy.data.materials:
+        k = m.name.split('.')[0]
+        if k in ('LedWhite', 'LedRed'):
+            b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if b: b.inputs['Emission Strength'].default_value = .02 if k == 'LedWhite' else .25; b.inputs['Metallic'].default_value = .95 if k == 'LedWhite' else 0; b.inputs['Roughness'].default_value = .12
 
 
 VIEWS = {  # position, target, focal length (full-frame mm)
