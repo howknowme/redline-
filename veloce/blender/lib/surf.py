@@ -122,12 +122,13 @@ class Field:
     def grow(a, d): return Field(lambda P, u, v: a(P, u, v) - d)
 
 
+REAR_X = 2.6     # centre of the unrolled tail corner, set per car
 AX = {'side': (0, 2), 'top': (0, 1), 'front': (1, 2)}
 
 
 def project(P, view):
     if view == 'rear':        # unrolled rear corner: arc coordinate around the tail, height
-        return np.stack([np.arctan2(P[:, 1], P[:, 0] - 2.6) * .9, P[:, 2]], 1)
+        return np.stack([np.arctan2(P[:, 1], P[:, 0] - REAR_X) * .9, P[:, 2]], 1)
     if isinstance(view, str):
         return P[:, list(AX[view])]
     o, e1, e2 = (np.array(a, float) for a in view)
