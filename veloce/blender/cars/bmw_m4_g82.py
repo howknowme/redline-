@@ -18,6 +18,7 @@ def xf(c): return np.stack([c[:, 1] * K + X0, -c[:, 0] * K, c[:, 2] * K], 1)
 
 def rule(o, m, a, b):
     c = (a + b) / 2; x, y, z = c; side = 'Right' if y > 0 else 'Left'; wide = a[1] < 0 < b[1]; w = b - a; ay = abs(y)
+    if x > 3.74 and .36 < ay < .52 and .92 < z < .985 and max(w) < .11: return None      # model lettering on the boot lid
     if o in WHEEL or m in ('Material_009', 'Material_014', 'Material_027'): return None
     if min(abs(x), abs(x - WB)) < .36 and z < .72 and ay > .70 and max(w) < .72 and m not in ('Material_001', 'Material_004', 'Material_002', 'Material_005'): return None                 # hub caps and nuts with the maker's roundel
     M = MAT[m]; small = max(w) < .13
