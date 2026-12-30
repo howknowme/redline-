@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+
+/** Per-part uniforms: baked AO strength, dimming and highlight for the component list. */
+export interface PartUniforms { uAO: { value: number }; uDim: { value: number }; uHi: { value: number }; uHiColor: { value: THREE.Color } }
+export const partUniforms = (): PartUniforms => ({ uAO: { value: 1 }, uDim: { value: 0 }, uHi: { value: 0 }, uHiColor: { value: new THREE.Color('#ffffff') } });
+
+type Detail = 'none' | 'carbon' | 'grain' | 'flake' | 'suede' | 'brushed';
+interface Def extends THREE.MeshPhysicalMaterialParameters { detail?: Detail; glass?: boolean; cabin?: boolean }
+const D = (color: string, metalness: number, roughness: number, x: Def = {}): Def => ({ color, metalness, roughness, ...x });
+const coat = { clearcoat: 1, clearcoatRoughness: .03 };
+
+const DEFS: Record<string, Def> = {
+  Paint: D('#c4060c', 0, .34, { ...coat, detail: 'flake' }),
+  PaintSecond: D('#c4060c', 0, .34, { ...coat, detail: 'flake' }),
+  Carbon: D('#0c0c0e', .25, .36, { ...coat, clearcoatRoughness: .06, detail: 'carbon' }),
+  CarbonMatte: D('#0d0d0f', .2, .55, { detail: 'carbon' }),
+  BlackPlastic: D('#0b0b0c', 0, .56, { envMapIntensity: .8 }),
+  BlackGloss: D('#040405', 0, .14, coat),
+  Underbody: D('#060606', 0, .85, { envMapIntensity: .35, side: THREE.DoubleSide }),
+  Gap: D('#020202', 0, .95, { envMapIntensity: .15 }),
+  Glass: D('#0a0d10', 0, .03, { glass: true, opacity: .34 }),
+  GlassDark: D('#050506', 0, .04, { glass: true, opacity: .55 }),
+  LampGlass: D('#dfe8f0', 0, .02, { glass: true, opacity: .05 }),
+  TailGlass: D('#3a0306', 0, .06, { ...coat, glass: true, opacity: .85 }),
+  Chrome: D('#d9dbdf', 1, .07), Reflector: D('#b9bec7', 1, .17), LampDark: D('#16181c', .7, .3),
+  LedWhite: D('#dfe9ff', 0, .25, { emissive: '#dbe8ff', emissiveIntensity: 0 }),
+  LedRed: D('#5a0206', 0, .25, { emissive: '#ff1018', emissiveIntensity: 0 }),
+  LedAmber: D('#9a4304', 0, .3, { emissive: '#ff7a10', emissiveIntensity: .25 }),
+  Rim: D('#8d9095', 1, .27), RimLip: D('#c0c2c6', 1, .16),
+  Steel: D('#77797c', 1, .34, { detail: 'brushed' }), Disc: D('#5a5b5e', .9, .40, { detail: 'brushed' }), Aluminium: D('#a3a6aa', 1, .38), CastMetal: D('#5d6064', 1, .56, { detail: 'suede' }),
+  Titanium: D('#75695d', 1, .32), ExhaustHot: D('#5d4a40', 1, .38), Caliper: D('#c8102e', 0, .3, coat),
+  Rubber: D('#0b0b0c', 0, .84, { envMapIntensity: .7, detail: 'suede' }),
+  Leather: D('#16161a', 0, .52, { detail: 'grain', cabin: true }), Alcantara: D('#19191c', 0, .96, { detail: 'suede', cabin: true, sheen: .5, sheenRoughness: .6, sheenColor: '#55555c' }),
+  Stitch: D('#a5121c', 0, .7, { cabin: true }), Screen: D('#05070a', 0, .1, { emissive: '#ffffff', emissiveIntensity: .8 }),
+  Mesh: D('#0c0c0d', .6, .45), Red: D('#a00812', 0, .45), Yellow: D('#d9a514', 0, .5), Gold: D('#c79a4a', 1, .3), White: D('#d8d8d8', 0, .4), Spring: D('#b01016', 0, .35, coat),
+};
+
+const DETAIL: Record<Detail, string> = {
+  none: '',
+  carbon: `{ vec3 q = vDet * 170.; vec2 w = an.x > an.y && an.x > an.z ? q.yz : an.y > an.z ? q.xz : q.xy;
+    float fw = max(fwidth(w.x), fwidth(w.y)); float k = 1. - smoothstep(.25, .9, fw);
+    vec2 c = floor(w), f = fract(w) - .5; float warp = step(mod(c.x + c.y + 4000., 4.), 1.5);
+    float bump = warp > .5 ? f.x : f.y; weave = vec2(warp > .5 ? bump : 0., warp > .5 ? 0. : bump) * k;
+    diffuseColor.rgb *= mix(1.6, mix(.55, 2.9, warp) * (1. - 1.1 * bump * bump * 2.), k); }`,
+  grain: `{ vec3 q = vDet * 230.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = 1. - smoothstep(.5, 2., fw); weave = (vec2(vn(q), vn(q + 19.)) - .5) * .55 * k; }`,
+  suede: `{ vec3 q = vDet * 420.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = 1. - smoothstep(.5, 2., fw); weave = (vec2(vn(q), vn(q + 31.)) - .5) * .4 * k; }`,
+  flake: `{ vec3 q = vDet * 1500.; float fw = fwidth(q.x) + fwidth(q.y) + fwidth(q.z); float k = uFlake * (1. - smoothstep(1., 5., fw)); weave = (vec2(h3(floor(q)), h3(floor(q) + 7.)) - .5) * .42 * k; }`,
+  brushed: `{ vec3 q = vDet * vec3(60., 900., 60.); float fw = fwidth(q.y); weave = vec2(vn(q) - .5, 0.) * .10 * (1. - smoothstep(.6, 2., fw)); }`,
+};
+
+export type CarMaterial = THREE.MeshPhysicalMaterial & { userData: { kind: string; flake: { value: number } } };
+
+export function makeMaterial(name: string, u: PartUniforms): CarMaterial {
+  const { detail = 'none', glass, cabin, ...def } = DEFS[name] ?? D('#888888', 0, .5);
+  const m = new THREE.MeshPhysicalMaterial(def) as CarMaterial; m.name = name;
+  if (glass) { m.transparent = true; m.depthWrite = false; m.side = THREE.FrontSide; }
+  if (cabin) { m.envMapIntensity = .55; m.side = THREE.DoubleSide; }
+  const flake = { value: .25 }; m.userData = { kind: name, flake };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u, { uFlake: flake });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aAo; varying float vAo; varying vec3 vDet; varying vec3 vObjN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = aAo.r; vDet = position * length(modelMatrix[0].xyz); vObjN = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying float vAo; varying vec3 vDet; varying vec3 vObjN; uniform float uAO, uDim, uHi, uFlake; uniform vec3 uHiColor; vec2 weave = vec2(0.);
+      float h3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+      float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n vec3 an = abs(vObjN);\n ${DETAIL[detail]}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec3 tx = normalize(cross(normal, vec3(.31, .93, .17))); vec3 ty = cross(normal, tx); normal = normalize(normal + tx * weave.x + ty * weave.y); }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        float ao = mix(1., vAo, uAO); float aos = mix(1., smoothstep(0., .75, vAo), uAO);
+        reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= aos; reflectedLight.directDiffuse *= mix(1., ao, .7); reflectedLight.directSpecular *= aos;
+        #ifdef USE_CLEARCOAT
+          clearcoatSpecularIndirect *= aos; clearcoatSpecularDirect *= aos;
+        #endif`)
+      .replace('#include <opaque_fragment>', `${glass ? 'float spk = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); diffuseColor.a = clamp(diffuseColor.a + spk * .9, 0., 1.);' : ''}
+        #include <opaque_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.3, .6, .1))) * .16, uDim * .94);
+        gl_FragColor.rgb += uHiColor * uHi * (.012 + .30 * pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.));`);
+  };
+  m.customProgramCacheKey = () => `veloce-${detail}-${glass ? 1 : 0}`;
+  return m;
+}
+
+/** Infotainment graphics drawn once into a canvas texture. */
+let screenTex: THREE.CanvasTexture | null = null;
+export function screenTexture() {
+  if (screenTex) return screenTex;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d') as CanvasRenderingContext2D;
+  const bg = g.createLinearGradient(0, 0, 512, 256); bg.addColorStop(0, '#0a1018'); bg.addColorStop(1, '#141c28'); g.fillStyle = bg; g.fillRect(0, 0, 512, 256);
+  g.strokeStyle = '#29405c'; g.lineWidth = 1; for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(0, i * 22); g.bezierCurveTo(160, i * 22 - 40, 300, i * 22 + 50, 512, i * 18); g.stroke(); }
+  g.strokeStyle = '#ff4a3a'; g.lineWidth = 5; g.beginPath(); g.moveTo(40, 220); g.bezierCurveTo(140, 130, 210, 210, 300, 120); g.bezierCurveTo(350, 70, 420, 110, 470, 40); g.stroke();
+  g.fillStyle = '#fff'; g.font = '600 26px sans-serif'; g.fillText('VELOCE', 24, 42); g.font = '400 15px sans-serif'; g.fillStyle = '#9fb4cc'; g.fillText('TRACK  ·  20 832 m', 24, 66);
+  screenTex = new THREE.CanvasTexture(c); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.flipY = true; return screenTex;
+}
