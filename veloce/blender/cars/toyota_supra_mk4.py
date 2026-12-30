@@ -57,7 +57,7 @@ SHAPES = dict(
     rbumper_cut=[(3.80, .575), (3.50, .575), (3.30, .560), (3.05, .548), (2.90, .545)],
 )
 LAMP = ((-.56, .62, .66), (0, 1, 0), (.82, 0, .572))
-LP = smooth_closed([(-.205, -.095), (-.165, .055), (.01, .125), (.150, .175), (.186, .09), (.150, -.055), (.02, -.130), (-.13, -.145)])
+LP = rounded([(-.200, -.125), (-.178, .040), (.02, .128), (.160, .185), (.192, .09), (.155, -.065), (.02, -.140)], .040, 10)
 MOUTH = rounded([(-.3, .388, 0), (.42, .388, .05), (.505, .325, .05), (.445, .238, .04), (-.3, .228, 0)], .02, 8)
 CORNER = rounded([(.570, .372), (.700, .362), (.728, .262), (.585, .250)], .024)
 SIG = rounded([(.590, .478), (.748, .462), (.752, .425), (.590, .436)], .010)
@@ -74,8 +74,8 @@ def car(step=.012, hi=True, wheel='five'):
     k.recess('FrontBumper', mouth, k.front, .10, mesh=MOUTH, moff=-.045, cell=.022); k.recess('FrontBumper', corner, k.front, .07, mesh=CORNER, moff=-.035, cell=.018)
     k.led('FrontBumper', sig, k.front, 'LedAmber', -.002, 'Turn_Signal'); k.led('RearBumper', marker, k.rear, 'TailGlass', -.001, 'Marker')
     k.recess('Body', vent, k.rear, .05)
-    k.headlamp(lamp, k.front, depth=.10, wall=.098)
-    k.projector(-.668, .487, .612, .050, kind='bowl'); k.projector(-.608, .612, .620, .054, ring=False); k.projector(-.505, .722, .628, .048, kind='bowl')
+    k.headlamp(lamp, k.front, depth=.17, wall=.168)
+    k.projector(-.690, .490, .625, .050, kind='bowl'); k.projector(-.630, .612, .632, .058, kind='bowl'); k.projector(-.535, .728, .640, .050, kind='bowl')
     # tail lamps: dark housing with round units
     k.add('Taillights', 'Tail_Base', k.cut(k.rear, tail).mesh(offset=-.020, rim=(.001, .02, 1)), 'BlackGloss'); k.add('Taillights', 'Tail_Lens', k.cut(k.rear, tail.grow(-.001)).mesh(offset=-.0015, rim=(.002, .012, 2)), 'GlassDark')
     for a, z, r in ((.360, .690, .050), (.490, .697, .058), (.632, .700, .058)):

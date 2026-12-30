@@ -1,0 +1,21 @@
+import { MOVES, type Moves } from './engineering';
+
+/** Per-model constants the scene needs; vectors use the GLB frame: x — к корме (0 = передняя ось), y — вверх, z — влево. */
+export interface Rig { eye: [number, number, number]; tyre: number; wheels: [string, string][]; moves: Moves }
+
+/** Front-engined cars: the engine rises out of the bay instead of leaving through the tail. */
+const front = (gearbox: Moves[string]['t'], over: Moves = {}): Moves => ({ ...MOVES, Engine: { t: [-.16, .40, 0], a: .52, b: 1 }, Transmission: { t: gearbox, a: .52, b: 1 }, Exhaust: { t: [.55, -.06, 0], a: .46, b: .95 }, Hood: { t: [-.55, .98, 0], r: [0, 0, .16], a: 0, b: .42 }, ...over });
+
+const MID: Moves = { ...MOVES, Engine: { t: [.30, .46, 0], a: .52, b: 1 }, Transmission: { t: [.10, .06, 0], a: .52, b: 1 } };
+
+const RIGS: Record<string, Rig> = {
+  'porsche-911-gt3-rs': { eye: [1.36, 1.045, .365], tyre: .36, wheels: [['y5', 'Forged Y'], ['mesh', 'Magnesium'], ['blade10', 'Blade 10']], moves: MOVES },
+  'toyota-supra-mk4': { eye: [1.545, 1.07, .365], tyre: .33, wheels: [['five', 'Factory 5'], ['mesh', 'Mesh'], ['blade10', 'Blade 10']], moves: front([.05, .12, 0]) },
+  'nissan-gt-r-r35': { eye: [1.60, 1.13, .365], tyre: .356, wheels: [['mesh', 'RAYS Mesh'], ['double5', 'Double 5'], ['blade10', 'Blade 10']], moves: front([.10, .10, 0]) },
+  'mercedes-amg-gt': { eye: [1.925, 1.085, .365], tyre: .345, wheels: [['mesh', 'Cross-spoke'], ['blade10', 'Blade 10'], ['multi7', 'Multi 7']], moves: front([.10, .10, 0]) },
+  'audi-r8-v10': { eye: [1.31, 1.03, .365], tyre: .35, wheels: [['blade10', 'Blade 10'], ['double5', 'Double 5'], ['mesh', 'Mesh']], moves: MID },
+  'bmw-m4-competition': { eye: [1.70, 1.16, .365], tyre: .348, wheels: [['double5', 'M Double 5'], ['mesh', 'Mesh'], ['blade10', 'Blade 10']], moves: front([.05, .12, 0]) },
+  'bugatti-chiron': { eye: [1.27, 1.015, .365], tyre: .35, wheels: [['multi7', 'Multi 7'], ['blade10', 'Blade 10'], ['mesh', 'Mesh']], moves: MID },
+};
+export const rigFor = (id: string): Rig => RIGS[id] ?? RIGS['porsche-911-gt3-rs'];
+export const SLOTS = ['y5', 'mesh', 'blade10'] as const;

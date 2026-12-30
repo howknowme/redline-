@@ -41,6 +41,10 @@ def export(path, objs):
 
 
 t = time.time(); bl.reset(); C = importlib.import_module('cars.' + a.car)
+PAINT = {'porsche_911_gt3rs': ('c4060c', 0), 'toyota_supra_mk4': ('1a3fc0', 0.35), 'nissan_gtr_r35': ('4a1f8a', 0.5), 'mercedes_amg_gt': ('0b0c0f', 0.5), 'audi_r8_v10': ('f5c400', 0.05), 'bmw_m4_g82': ('0f6b46', 0.4), 'bugatti_chiron': ('0a4fc0', 0.3)}  # launch colours: sRGB, metallic
+if a.car in PAINT:
+    h, me = PAINT[a.car]; rgb = tuple((int(h[i:i + 2], 16) / 255)**2.2 for i in (0, 2, 4))
+    for n in ('Paint', 'PaintSecond'): bl.SPEC[n] = (rgb, me, *bl.SPEC[n][2:])
 objs = C.car(a.step, not a.lo)
 tris = sum(len(p.vertices) - 2 for o in objs.values() for p in o.data.polygons)
 print(f'{a.car}: {len(objs)} parts, {tris} tris, {time.time() - t:.1f}s')

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { byId, CARS } from '../data/cars';
 import { componentsFor } from '../data/engineering';
+import { rigFor } from '../data/rigs';
 import { savedBuild, useStore } from '../store';
 import { POSES, clamp, lerp, stage } from '../lib/stage';
 import { evict, hasModel, loadCar, loadWheels } from './assets';
@@ -31,7 +32,7 @@ function Director() {
   useEffect(() => {
     let dead = false; const { carId: id, lite: l, set } = useStore.getState();
     loadCar(id, l, (p) => set({ loaded: p * .96 })).then((g) => {
-      if (dead) return; const r = new CarRig(g); r.configure(useStore.getState().config, true); r.snap(); rig.current = r; holder.current?.add(r.root);
+      if (dead) return; const r = new CarRig(g, rigFor(useStore.getState().carId)); r.configure(useStore.getState().config, true); r.snap(); rig.current = r; holder.current?.add(r.root);
       gl.compile(scene, cam); set({ loaded: 1 }); loadWheels(id).then((w) => rig.current === r && r.attachWheels(w), () => {});
     }, (e) => { console.error(e); set({ webgl: false, loaded: 1, ready: true }); });
     return () => { dead = true; };
@@ -42,7 +43,7 @@ function Director() {
     if (!pending) return; const { set } = useStore.getState(); const dir = CARS.findIndex((c) => c.id === pending) >= CARS.findIndex((c) => c.id === carId) ? 1 : -1; let dead = false;
     const ready = hasModel(pending) ? loadCar(pending, lite) : Promise.reject(new Error('model')); const out = new Promise<void>((ok) => { gsap.to(stage, { swap: dir, duration: useStore.getState().reduced ? .01 : .85, ease: 'power3.in', onComplete: () => ok() }); });
     Promise.all([ready, out]).then(([g]) => {
-      if (dead) return; rig.current?.dispose(); const cfg = savedBuild(pending); const r = new CarRig(g); r.configure(cfg, true); r.snap(); rig.current = r; holder.current?.add(r.root); stage.yaw = stage.pitch = 0; stage.swap = -dir;
+      if (dead) return; rig.current?.dispose(); const cfg = savedBuild(pending); const r = new CarRig(g, rigFor(pending)); r.configure(cfg, true); r.snap(); rig.current = r; holder.current?.add(r.root); stage.yaw = stage.pitch = 0; stage.swap = -dir;
       set({ carId: pending, pending: null, config: cfg }); loadWheels(pending).then((w) => rig.current === r && r.attachWheels(w), () => {});
       gsap.to(stage, { swap: 0, duration: useStore.getState().reduced ? .01 : 1.5, ease: 'expo.out' });
       const next = CARS.filter((c) => hasModel(c.id)); const n = next[(next.findIndex((c) => c.id === pending) + 1) % next.length]; evict([pending, carId, n.id]); setTimeout(() => { loadCar(n.id, lite).catch(() => {}); }, 2500);
@@ -64,7 +65,7 @@ function Director() {
     if (s.section !== 'hero' && s.section !== 'configure' && !stage.drag && s.section !== 'engineering') { stage.yaw += (Math.round(stage.yaw / 360) * 360 - stage.yaw) * damp(1.6, dt); stage.pitch *= 1 - damp(1.6, dt); }
     const go = (k: 'doors' | 'hood' | 'inside' | 'lights' | 'focus', on: number, sp: number) => { L[k] += (on - L[k]) * damp(sp, dt); if (Math.abs(on - L[k]) < .0005) L[k] = on; };
     go('doors', s.doors && !s.interior ? 1 : 0, 3); go('hood', s.hood ? 1 : 0, 3); go('lights', s.lights ? 1 : 0, 6); go('inside', s.interior ? 1 : 0, 2.6); go('focus', s.focus ? 1 : 0, 3.4);
-    L.spin += (stage.speed / 3.6 / .36) * dt; r.pose(stage.explode, L.doors, L.hood, L.spin); r.setLights(L.lights * (s.ready ? 1 : 0), cam.position); r.chase(dt);
+    L.spin += (stage.speed / 3.6 / r.rig.tyre) * dt; r.pose(stage.explode, L.doors, L.hood, L.spin); r.setLights(L.lights * (s.ready ? 1 : 0), cam.position); r.chase(dt);
     const comps = componentsFor(s.carId); const act = s.section === 'engineering' ? comps.find((c) => c.id === (s.hover ?? s.focus)) ?? null : null;
     tmp.c.set(byId(s.carId).theme.accent); r.focus(act ? act.parts : null, !!s.focus && act?.id === s.focus, dt, tmp.c);
     // swap choreography
@@ -80,8 +81,8 @@ function Director() {
     tmp.m.lookAt(tmp.a, tmp.b, THREE.Object3D.DEFAULT_UP); tmp.q.setFromRotationMatrix(tmp.m); const inside = L.inside * L.inside * (3 - 2 * L.inside);
     if (inside > 0) {
       // driver's eye; the path first swings to the side window, then slides in
-      const c = -r.center.x; tmp.eye.set(1.36 + c, 1.045, .365); tmp.e.set(THREE.MathUtils.degToRad(-13 + stage.look.pitch), THREE.MathUtils.degToRad(90 + stage.look.yaw), 0); tmp.q2.setFromEuler(tmp.e);
-      const mid = tmp.focus.set(1.2 + c, 1.35, 2.6); const t = inside; tmp.a.multiplyScalar((1 - t) * (1 - t)).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(tmp.eye, t * t); tmp.q.slerp(tmp.q2, clamp(t * 1.15));
+      const c = -r.center.x; tmp.eye.set(r.rig.eye[0] + c, r.rig.eye[1], r.rig.eye[2]); tmp.e.set(THREE.MathUtils.degToRad(-13 + stage.look.pitch), THREE.MathUtils.degToRad(90 + stage.look.yaw), 0); tmp.q2.setFromEuler(tmp.e);
+      const mid = tmp.focus.set(r.rig.eye[0] - .16 + c, 1.35, 2.6); const t = inside; tmp.a.multiplyScalar((1 - t) * (1 - t)).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(tmp.eye, t * t); tmp.q.slerp(tmp.q2, clamp(t * 1.15));
     }
     cam.position.copy(tmp.a); cam.quaternion.copy(tmp.q); const kick = stage.speed > 1 && !s.reduced ? stage.speed / 420 : 0; const fov = lerp(p.fov + kick * 5, 62, inside) * (cam.aspect < 1 ? 1.0 : 1);
     if (kick) { cam.position.y += Math.sin(performance.now() * .031) * .004 * kick; }

@@ -1,3 +1,4 @@
+import { rigFor, SLOTS } from '../data/rigs';
 import { useState } from 'react';
 import { byId } from '../data/cars';
 import { defaults, encode, saveBuild, useStore, type Config, type Finish, type Studio, type Wheel } from '../store';
@@ -9,7 +10,7 @@ const RIMS: [string, string][] = [['#8d9095', 'Серебро'], ['#111214', 'Ч
 const CALS: [string, string][] = [['#c8102e', 'Красный'], ['#e2b007', 'Жёлтый · PCCB'], ['#0c0c0e', 'Чёрный'], ['#8fd32a', 'Acid Green'], ['#1b52c4', 'Синий']];
 const CABS: [string, string][] = [['#16161a', 'Чёрный'], ['#5a1218', 'Bordeaux'], ['#6a4427', 'Cohiba'], ['#8c8a84', 'Crayon'], ['#1c2a44', 'Graphite Blue']];
 const FIN: [Finish, string][] = [['gloss', 'Глянец'], ['metallic', 'Металлик'], ['matte', 'Матовый']];
-const WH: [Wheel, string][] = [['y5', 'Forged Y'], ['mesh', 'Magnesium'], ['blade10', 'Blade 10']];
+const wheelsOf = (id: string): [Wheel, string][] => SLOTS.map((s, i) => [s, rigFor(id).wheels[i][1]]);
 const ST: [Studio, string][] = [['softbox', 'Софтбоксы'], ['tunnel', 'Световой тоннель'], ['sunset', 'Закат'], ['night', 'Ночь']];
 
 function Swatches({ list, value, onPick, label }: { list: [string, string][]; value: string; onPick: (c: string) => void; label: string }) {
@@ -39,7 +40,7 @@ export function Configure() {
         <div className="body" key={tab}>
           {tab === 'body' && <><Swatches label="Цвет кузова" list={paints} value={c.color} onPick={(color) => up({ color })} /><Seg label="Покрытие" list={FIN} value={c.finish} onPick={(finish) => up({ finish })} />
             <label className="tg"><input type="checkbox" checked={c.carbon} onChange={(e) => up({ carbon: e.target.checked })} /><i />Карбоновая крыша, зеркала и крыло</label><label className="tg"><input type="checkbox" checked={c.wing} onChange={(e) => up({ wing: e.target.checked })} /><i />Заднее антикрыло</label></>}
-          {tab === 'wheels' && <><Seg label="Диски" list={WH} value={c.wheel} onPick={(wheel) => up({ wheel })} /><Swatches label="Цвет дисков" list={RIMS} value={c.rim} onPick={(rim) => up({ rim })} /><Swatches label="Суппорты" list={CALS} value={c.caliper} onPick={(caliper) => up({ caliper })} /></>}
+          {tab === 'wheels' && <><Seg label="Диски" list={wheelsOf(carId)} value={c.wheel} onPick={(wheel) => up({ wheel })} /><Swatches label="Цвет дисков" list={RIMS} value={c.rim} onPick={(rim) => up({ rim })} /><Swatches label="Суппорты" list={CALS} value={c.caliper} onPick={(caliper) => up({ caliper })} /></>}
           {tab === 'cabin' && <><Swatches label="Кожа салона" list={CABS} value={c.cabin} onPick={(cabin) => up({ cabin })} /><fieldset><legend>Тонировка<b>{Math.round(c.tint * 100)} %</b></legend><input type="range" min={0} max={1} step={.01} value={c.tint} aria-label="Тонировка стёкол" onChange={(e) => up({ tint: +e.target.value })} style={{ ['--k' as string]: c.tint }} /></fieldset><Btn small ghost onClick={() => set({ interior: !interior, doors: false, hood: false })}>{interior ? 'Exterior View' : 'Interior View'}</Btn></>}
           {tab === 'studio' && <Seg label="Освещение" list={ST} value={c.studio} onPick={(studio) => up({ studio })} />}
         </div>

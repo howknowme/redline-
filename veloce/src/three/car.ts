@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { MOVES, type Moves } from '../data/engineering';
+import type { Moves } from '../data/engineering';
+import { SLOTS, type Rig } from '../data/rigs';
 import type { Config } from '../store';
 import { makeMaterial, partUniforms, screenTexture, type CarMaterial, type PartUniforms } from './materials';
 
@@ -16,7 +17,10 @@ export class CarRig {
   center = new THREE.Vector3(); private rims: Record<string, THREE.Object3D[]> = {};
   private from = new Map<CarMaterial, THREE.Color>(); private paint = new THREE.Color(); private carbon = 0; private target = { color: new THREE.Color(), rough: .34, metal: 0, coat: 1, coatR: .03, flake: .25, carbon: 0 };
 
-  constructor(src: THREE.Group, public moves: Moves = MOVES) {
+  moves: Moves;
+
+  constructor(src: THREE.Group, public rig: Rig) {
+    this.moves = rig.moves;
     const g = src.clone(true); this.root.add(g);
     const box = new THREE.Box3().setFromObject(g); this.center.set((box.min.x + box.max.x) / 2, 0, 0); g.position.x = -this.center.x;
     const named = new Set<THREE.Object3D>();
@@ -103,7 +107,7 @@ export class CarRig {
 
   /** Immediate parts of the configuration; colours are chased in `chase`. */
   configure(c: Config, second: boolean) {
-    const t = this.target; t.color.set(c.color); t.rough = c.finish === 'matte' ? .56 : c.finish === 'metallic' ? .30 : .36; t.metal = c.finish === 'metallic' ? .62 : 0; t.coat = c.finish === 'matte' ? .18 : 1; t.coatR = c.finish === 'matte' ? .5 : .03; t.flake = c.finish === 'metallic' ? 1 : c.finish === 'matte' ? .15 : .12; t.carbon = c.carbon ? 1 : 0;
+    const t = this.target; t.color.set(c.color); t.rough = c.finish === 'matte' ? .56 : c.finish === 'metallic' ? .30 : .36; t.metal = c.finish === 'metallic' ? .42 : 0; t.coat = c.finish === 'matte' ? .18 : 1; t.coatR = c.finish === 'matte' ? .5 : .03; t.flake = c.finish === 'metallic' ? 1 : c.finish === 'matte' ? .15 : .12; t.carbon = c.carbon ? 1 : 0;
     const set = (n: string, f: (m: CarMaterial) => void) => { for (const m of this.mats.get(n) ?? []) f(m); };
     const cab = new THREE.Color(c.cabin); set('Leather', (m) => this.from.set(m, cab)); set('Rim', (m) => this.from.set(m, new THREE.Color(c.rim))); set('Caliper', (m) => this.from.set(m, new THREE.Color(c.caliper)));
     set('Glass', (m) => { m.userData.tint = .10 + c.tint * .72; });
@@ -116,9 +120,9 @@ export class CarRig {
     for (const id of ['FL', 'FR', 'RL', 'RR']) {
       const p = this.parts.get(`Rim_${id}`); if (!p) continue;
       for (const o of this.rims[id] ?? []) o.removeFromParent(); this.rims[id] = [];
-      const base = this.wheel === 'y5'; for (const c of p.node.children) c.visible = base; if ((p.node as THREE.Mesh).isMesh) (p.node as THREE.Mesh).visible = base;
+      const slot = SLOTS.indexOf(this.wheel as typeof SLOTS[number]); const base = slot <= 0; const style = this.rig.wheels[Math.max(0, slot)][0]; for (const c of p.node.children) c.visible = base; if ((p.node as THREE.Mesh).isMesh) (p.node as THREE.Mesh).visible = base;
       if (base) continue;
-      const src = this.wheels.getObjectByName(`${this.wheel}_${id[0]}`); if (!src) continue;
+      const src = this.wheels.getObjectByName(`${style}_${id[0]}`); if (!src) continue;
       const o = src.clone(true); o.position.set(0, 0, 0); if (id[1] === 'L') o.rotation.y = Math.PI; const h = new THREE.Group(); h.add(o); this.dress(h, p.u, new Map()); p.node.add(h); this.rims[id].push(h);
     }
     for (const m of this.mats.get('Rim') ?? []) if (!this.from.has(m)) { const f = this.mats.get('Rim')?.[0]; if (f) { this.from.set(m, (this.from.get(f) ?? f.color).clone()); m.color.copy(f.color); } }

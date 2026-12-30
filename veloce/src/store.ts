@@ -1,3 +1,4 @@
+import models from './data/models.json';
 import { create } from 'zustand';
 import { CARS, byId } from './data/cars';
 
@@ -47,7 +48,7 @@ const decode = (id: string, s: string): Config => {
 };
 
 const q = new URLSearchParams(location.search); const saved = read();
-const startId = CARS.some((c) => c.id === q.get('car')) ? (q.get('car') as string) : CARS[0].id;
+const startId = CARS.some((c) => c.id === q.get('car') && c.id in models) ? (q.get('car') as string) : CARS[0].id;
 const gl = (() => { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2') && q.get('nogl') === null; } catch { return false; } })();
 
 export const useStore = create<State>((set, get) => ({

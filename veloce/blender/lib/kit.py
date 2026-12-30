@@ -26,6 +26,16 @@ def net(stations):
     return np.array(out)
 
 
+def square(ST, dy=.02, dz=.02, df=.05, dr=.06, flank=.03):
+    """Three-box stance: shoulder out and up, flatter flank, squarer corners in plan at both ends."""
+    out = []
+    for st in ST:
+        r = [list(p) for p in st[1:]]; fan = len(r[0]) == 3; k = int(fan); x = r[0][0] if fan else st[0]
+        r[4][k] += dy; r[4][k + 1] += dz; r[3][k + 1] += dz * .3; r[5][k + 1] += flank
+        if fan and x < -.3: w = min(1, (-x - .3) / .4); r[3][0] -= df * .5 * w; r[4][0] -= df * w; r[5][0] -= df * .6 * w
+        if fan and x > 3: w = min(1, (x - 3) / .7); r[3][0] += dr * .5 * w; r[4][0] += dr * w; r[5][0] += dr * .7 * w
+        out.append((st[0], *map(tuple, r)))
+    return out
 def lips(arches, amp=.011):
     """Rolled arch lips for the deform function."""
     def f(x, z):
@@ -119,7 +129,9 @@ class Kit:
         if mesh is not None: k.put(part, *k.hexmesh(src, f, mesh, view, cell if k.hi else cell * 1.6, moff, mesh_mat))
         for z0, h, o in slats or []: k.add(part, 'Slat', k.cut(src, f, Field(lambda P, u, v, z0=z0, h=h: np.abs(P[:, 2] - z0) - h)).mesh(offset=o, rim=(.002, .022, 2)), lip_mat)
     def hexmesh(k, src, f, poly, view, cell, off, mat='Mesh', w=.12):
-        a, b, c = {'front': (1, 2, 0), 'top': (0, 1, 2), 'side': (0, 2, 1)}[view]; poly = np.asarray(poly, float); r = cell / math.sqrt(3); lo, hi = poly.min(0), poly.max(0); lo = np.array([max(lo[0], 0 if a == 1 else -9), max(lo[1], 0 if b == 1 else -9)])
+        a, b, c = {'front': (1, 2, 0), 'top': (0, 1, 2), 'side': (0, 2, 1), 'rear': (1, 2, 0)}[view]; poly = np.asarray(poly, float)
+        if view == 'rear': poly = np.array([k.S.find('rear', max(p[0], .001), p[1], umin=k.u_at(k.C.TAIL - .6))[2][1:3] for p in poly])
+        r = cell / math.sqrt(3); lo, hi = poly.min(0), poly.max(0); lo = np.array([max(lo[0], 0 if a == 1 else -9), max(lo[1], 0 if b == 1 else -9)])
         P = k.cut(src, f.grow(.05)); X = P.S(P.uv[:, 0], P.uv[:, 1]) + P.S.normal(P.uv[:, 0], P.uv[:, 1]) * off; Z = LinearNDInterpolator(X[:, [a, b]], X[:, c]); cs = [(lo[0] + i * 1.5 * r, lo[1] + (j + .5 * (i % 2)) * cell) for i in range(int((hi[0] - lo[0]) / (1.5 * r)) + 2) for j in range(int((hi[1] - lo[1]) / cell) + 2)]
         cs = np.array(cs); cs = cs[surf.sdf_poly(cs, poly) < cell * .35]; V, FF = [], []
         for q in cs:
@@ -129,6 +141,28 @@ class Kit:
         for s in (1, -1):
             Q = np.zeros((len(V), 3)); Q[:, a], Q[:, b], Q[:, c] = V[:, 0], V[:, 1], z; Q[:, 1] *= s; me = bpy.data.meshes.new('HexMesh'); me.from_pydata([tuple(x) for x in Q], [], FF); me.materials.append(bl.mat(mat)); me.validate(); out.append(bl.link(bpy.data.objects.new('HexMesh', me)))
         return out
+    def panel(k, part, f, src, mat, off=-.004, name='Panel', rim=(.003, .02, 2), sym='both'): k.add(part, name, k.cut(src, f).mesh(offset=off, rim=rim), mat, sym)
+    def bars(k, part, f, src, ys, w=.006, off=-.012, mat='Chrome', depth=.03):
+        """Vertical grille bars that follow the nose surface."""
+        for y in ys: k.add(part, 'Grille_Bar', k.cut(src, f, Field(lambda P, u, v, y=y: np.abs(P[:, 1] - y) - w)).mesh(offset=off, rim=(.003, depth, 2)), mat)
+    def strip(k, part, pts, sec, mat, view='top', off=0., name='Strip', mirror=True, **kw):
+        """Trim strip laid along a projected polyline on the body."""
+        for s in (1, -1) if mirror else (1,):
+            L = []
+            for a, b in pts: u, v, P, N = k.S.find(view, a, b, **kw); L.append(Vector((P[0], P[1] * s, P[2])) + Vector((N[0], N[1] * s, N[2])) * off)
+            k.put(part, bl.sweep(name, bl.spline(L, 4), sec, mat))
+    def badge_at(k, view, a, b, r, part, kind='ring', mat='Chrome', **kw):
+        u, v, P, N = k.S.find(view, a, b, **kw); N = Vector(N); x = Vector((0, 1, 0)); y = N.cross(x).normalized(); M = Matrix((x, y, N)).transposed().to_4x4(); M.translation = Vector(P) + N * .001; k.emblem(M, r, part, kind, mat)
+    def emblem(k, M, r, part, kind, mat='Chrome'):
+        P = lambda o: (setattr(o, 'matrix_basis', M @ o.matrix_basis), k.put(part, o))
+        P(bl.lathe('Emblem', [(r * .86, 0), (r * .86, .005), (r * .93, .007), (r, .005), (r, 0)], mat, 48, closed=True))
+        if kind == 'star':
+            for i in range(3): a = math.pi / 2 + i * 2 * math.pi / 3; P(bl.extrude('Star', [(r * .10 * math.cos(a + math.pi / 3 * j) if j % 2 or j else r * .9 * math.cos(a), r * .10 * math.sin(a + math.pi / 3 * j) if j % 2 or j else r * .9 * math.sin(a)) for j in (0, 1, -1)][::1], .006, mat, None, .001))
+        elif kind == 'disc': P(bl.lathe('Emblem_Face', [(0, .004), (r * .86, .003)], 'BlackGloss', 40))
+        elif kind == 'oval': pass
+        elif kind == 'quarters':
+            for i in range(4): P(bl.extrude('Quarter', [(0, 0)] + [(r * .62 * math.cos(i * math.pi / 2 + t), r * .62 * math.sin(i * math.pi / 2 + t)) for t in np.linspace(0, math.pi / 2, 10)], .004, 'White' if i % 2 else 'Blue', None, 0))
+            P(bl.lathe('Emblem_Face', [(0, .001), (r * .86, .001)], 'BlackGloss', 40))
     def led(k, part, f, src, mat, off=-.006, name='LED', rim=(.002, .010, 2)): k.add(part, name, k.cut(src, f).mesh(offset=off, rim=rim), mat)
     def headlamp(k, f, src, depth=.085, wall=.082, bulge=0, glass='LampGlass', seal='BlackGloss'):
         k.add('Headlights', 'Lamp_Lens', k.cut(src, f.grow(-.0005)).mesh(offset=-.002, rim=(.002, .012, 2)), glass); k.add('Headlights', 'Lamp_Seal', k.cut(src, f.grow(.0045), -f.grow(-.005)).mesh(offset=-.004, rim=(.001, .05, 1)), seal)

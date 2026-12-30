@@ -173,6 +173,7 @@ class Surf:
         self.deform = deform
 
     def base(self, u, v):
+        if not len(u): return np.zeros((0, 3))
         u = np.clip(u, 0, self.umax); v = np.clip(v, -1.0, self.vmax)
         C = self.sp(u).reshape(len(u), -1, 3)
         i = np.minimum(np.floor(v).astype(int), self.M - 2); s = (v - i)[:, None]
