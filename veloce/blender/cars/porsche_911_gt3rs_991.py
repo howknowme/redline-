@@ -157,6 +157,7 @@ def car(step=.012, hi=True, only=None):
     press('Body', lambda o: big(o) and o.data.materials[0].name.startswith('Paint') and max(v.co.y for v in o.data.vertices) > .8, 'xz', vent, lambda c: .050, (1, -1), [((1.90, .66), (2.02, .735))])
     for n, o in ext.items(): put(n, *o)
     licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .024), ('Door_Right', 'BlackSatin', .024), ('Body', 'BlackSatin', .012)))
+    licensed.scuttle(put, ext, .30, .64, .884)
     licensed.door_cards(put, ext, (.72, 1.62), (.36, .80), hi)
     put('FrontBumper', *front); put('RearBumper', *rear); put('Body', *side); put('RearWing', *wing(T))
     licensed.corners(objs, S, 'y5', (FRONT, REAR), ('265/35 ZR20', '325/30 ZR21'), hi)

@@ -7,7 +7,7 @@ from lib.licensed import SRC
 from cars.mercedes_amg_gt import turned
 WB = 2.630; NOSE, TAIL, WIDTH = -.80, 3.52, .94; K = WB / 2.64
 FRONT = dict(x=0, z=.339, R=.339, rw=.2413, W=.272, track=.800, disc=.195); REAR = dict(x=WB, z=.347, R=.347, rw=.254, W=.318, track=.795, disc=.180)
-OBJ = os.path.join(SRC, 'mercedes-amg-gt-r', 'car.obj.gz'); WHEELS = ['five', 'mesh', 'blade10']; EYE = (1.92, .40, 1.07); PAINT = ((.006, .0065, .008), .55, .24, dict(coat=1, coat_r=.012, flake=.10))
+OBJ = os.path.join(SRC, 'mercedes-amg-gt-r', 'car.obj.gz'); WHEELS = ['five', 'mesh', 'blade10']; EYE = (1.92, .40, 1.07); PAINT = ((.0045, .005, .0065), .28, .24, dict(coat=1, coat_r=.012, flake=.05))
 PIVOT = dict(Hood=(.70, 0, .88), Door_Left=(1.00, -.90, .55), Door_Right=(1.00, .90, .55), Trunk=(2.38, 0, 1.24), RearWing=(3.20, 0, .92), Engine=(.24, 0, .345), Transmission=(2.28, 0, .32), Steering_Wheel=(1.40, -.45, .84))
 MAT = {'Metal_Car_Color': 'Paint', 'Glass': 'Glass', 'Black_Metal': 'BlackSatin', 'Black': 'BlackPlastic', 'Light_Grey_Leather': 'Alcantara', 'Dark_Grey_Leather': 'Leather', 'Metal': 'Aluminium', 'Mirror': 'Mirror', 'White_Emission': 'LedWhite', 'Red_Emission': 'LedRed', 'Red_Metal': 'Red'}
 STAR, SHELL = 336, 5000      # face count of every three-pointed star in the source: no rights, all dropped
@@ -95,6 +95,19 @@ def lens(s, sd):
     me.materials.append(bl.mat('LampGlass')); o = bl.link(bpy.data.objects.new('Lens', me)); bl.shade(o); return o
 
 
+def grille(slats):
+    """Panamericana grille: the source carries twice too many flat bars, so its bars only give the opening and the curvature. 15 slim chrome blades over a black lattice."""
+    slats = [v for v in slats if abs(v[:, 1].mean()) > .10]; y = np.array([abs(v[:, 1].mean()) for v in slats]); fit = lambda q, n: np.poly1d(np.polyfit(y, q, n))
+    top, low = fit([v[:, 2].max() for v in slats], 4), fit([v[:, 2].min() for v in slats], 4); front = {k: fit([v[np.abs(v[:, 2] - z).argsort()[:6], 0].min() for v in slats for z in [zf(v)]], 2) for k, zf in (('t', lambda v: v[:, 2].max()), ('m', lambda v: v[:, 2].mean()), ('b', lambda v: v[:, 2].min()))}
+    lim = y.max(); print('grille', len(slats), round(float(lim), 3), round(float(low(0)), 3), round(float(top(0)), 3)); out = []
+    at = lambda q, t: (lambda a: Vector((float(front['b'](a) * (1 - t) * (1 - 2 * t) + 4 * t * (1 - t) * front['m'](a) + t * (2 * t - 1) * front['t'](a)), q, float(low(a) + (top(a) - low(a)) * t))))(max(.08, abs(q)))
+    for q in np.linspace(-lim, lim, 15):
+        path = [at(q, t) for t in np.linspace(.01, .99, 9)]; blade = [(.0048 * math.cos(a), .0055 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+        out.append(bl.sweep('Grille_Blade', path, blade, 'Chrome', up=(1, 0, 0))); back = [v + Vector((.016, 0, 0)) for v in path]; out.append(bl.sweep('Grille_Web', back, [(-.0022, -.015), (.0022, -.015), (.0022, .015), (-.0022, .015)], 'BlackGloss', up=(1, 0, 0)))
+    for t in (.17, .34, .5, .66, .83): out.append(bl.sweep('Grille_Rail', [at(q, t) + Vector((.026, 0, 0)) for q in np.linspace(-lim, lim, 25)], [(-.0035, -.010), (.0035, -.010), (.0035, .010), (-.0035, .010)], 'BlackGloss'))
+    return out
+
+
 def tail(s, sd):
     """Depth for the painted-on tail lamps: a red reflector bowl under the lens and an LED tube running round the slot."""
     c = s.W[s.G].mean(1); f = np.nonzero((s.mi == s.mats.index('Red_Metal')) & (c[:, 1] * sd > 0) & (c[:, 0] > 3))[0]; G = s.G[f]; ids, F = np.unique(G, return_inverse=True); F = F.reshape(-1, 3); P = s.W[ids]; d = np.array([.62, .62 * sd, .28]); d /= np.linalg.norm(d)
@@ -113,23 +126,21 @@ def tail(s, sd):
 
 def car(step=.012, hi=True, only=None):
     P = {}; put = lambda n, *o: P.setdefault(n, []).extend(o); objs = {}; bl.SPEC['Paint'] = PAINT; C = sys.modules[__name__]
-    S = list(imported.parse(OBJ, xf).values())[0]; S.mats = [m.split('__')[2] for m in S.mats]; lab = licensed.components(S); L = {k: [] for k in ('shell', 'fine', 'dense', 'wheel')}; bar = None
+    S = list(imported.parse(OBJ, xf).values())[0]; S.mats = [m.split('__')[2] for m in S.mats]; lab = licensed.components(S); L = {k: [] for k in ('shell', 'fine', 'dense', 'wheel')}; slats = []
     for i in range(lab.max() + 1):
         f = np.nonzero(lab == i)[0]; a, b = S.box(f); c = (a + b) / 2
         if len(f) == STAR or len(f) == 6 and S.mats[S.mi[f[0]]] == 'Metal': continue
         if abs(c[1]) > .6 and min(abs(c[0]), abs(c[0] - WB)) < .36 and c[2] < .72:
             if len(f) in (416, 5636): L['wheel'].append(f)
             continue
-        if c[0] < -.75 and abs(c[1]) < .10 and a[2] > .36: continue                                                               # slats cut short around the star
-        if len(f) == 36 and c[0] < -.75 and .11 < c[1] < .13: bar = f
+        if c[0] < -.6 and abs(c[1]) < .56 and .36 < a[2] and b[1] - a[1] < .035 and len(f) < 60: slats.append(S.W[S.G[f].ravel()]); continue
         L['shell' if len(f) > SHELL and b[0] - a[0] > 3 else 'fine' if len(f) < 1300 and c[0] > -.6 else 'dense'].append(f)
-    src = {k: take(S, np.concatenate(v)) for k, v in L.items()}; narrow(src['shell']); y0 = S.box(bar)[0][1] + .01
-    for i, y in enumerate((-.09, -.06, -.03, 0, .03, .06, .09)): src[f'slat{i}'] = take(S, bar, y - y0)
+    src = {k: take(S, np.concatenate(v)) for k, v in L.items()}; narrow(src['shell']); put('FrontBumper', *grille(slats))
     every = tuple(S.mats); ext = licensed.sort({'shell': src['shell']}, shell_rule, 3 if hi else 2, crease=38, scene=False, fine=every, hold=True); wh = src.pop('wheel'); shell = src.pop('shell')
     for n, v in licensed.sort(src, rule, lambda n: 1 if n == 'fine' else 0, scene=False).items(): ext.setdefault(n, []).extend(v)
     for n, v in ext.items(): put(n, *v)
     licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('Fenders', 'BlackPlastic', .012), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012)))
-    put('Headlights', *[lens(shell, s) for s in (1, -1)]); put('Taillights', *tail(shell, 1), *tail(shell, -1)); put('FrontBumper', *[bl.box('Duct_Back', (.012, .36, .34), (-.425, y * .66, .35), 'BlackPlastic') for y in (1, -1)]); rims = licensed.sort({'wheel': wh}, rim_rule, 0, scene=False)
+    put('Headlights', *[lens(shell, s) for s in (1, -1)]); put('Taillights', *tail(shell, 1), *tail(shell, -1)); put('FrontBumper', *[bl.box('Duct_Back', (.012, .36, .34), (-.425, y * .66, .35), 'BlackPlastic') for y in (1, -1)], *[bl.box('Duct_Inner', (.012, .24, .26), (-.605, y * .50, .33), 'BlackPlastic') for y in (1, -1)]); rims = licensed.sort({'wheel': wh}, rim_rule, 0, scene=False)
     for k, v in rims.items():
         s = 1 if k[1] == 'R' else -1; x = 0 if k[0] == 'F' else WB; y = max(abs(q.co.y) for o in v for q in o.data.vertices); v.append(bl.cyl('Hub_Cap', .036, .030, (x, s * (y - .040), .34), 'BlackGloss', 'y', 40, bev=.004))
     licensed.corners(objs, S, rims, (FRONT, REAR), ('275/35 ZR19', '325/30 ZR20'), hi)

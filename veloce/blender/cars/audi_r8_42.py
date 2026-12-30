@@ -54,6 +54,7 @@ def car(step=.012, hi=True, only=None):
             for p, q in licensed.cut(o, REGIONS).items(): ext.setdefault({'Seal': 'Hood', 'Body': 'Hood'}.get(p, p), []).extend(q)
     for n, L in ext.items(): put(n, *[imported.fair(o, .0015, 40) for o in L])
     licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .024), ('Door_Right', 'BlackSatin', .024), ('Body', 'BlackSatin', .012)))
+    licensed.scuttle(put, ext, .13, .68, .888)
     licensed.door_cards(put, ext, (.60, 1.56), (.36, .80), hi)
     licensed.corners(objs, S, licensed.sort(W, rim_rule, 0, scene=T), (FRONT, REAR), ('235/35 ZR19', '295/30 ZR19'), hi, disc=None)
     k = licensed.Rig(C, hi); E = (2.02, 0, .40); k.running_gear(mech.v_engine(10, E, 90, hi, 'Red', False), mech.gearbox((2.36, 0, .345), .62, .160, .10, 1, hi, 'R TRONIC'), .70, .76, drive='all', prop=(.12, 1.66, .24))

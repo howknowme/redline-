@@ -117,6 +117,19 @@ def door_cards(put, ext, xr, zr, hi, gap=.024):
         put(n, *L)
 
 
+def scuttle(put, ext, x0, x1, z1, half=.66, gap=.024):
+    """Dash top carried forward to the base of the windscreen, following the glass and bonnet from below: closes the view into the front structure."""
+    from mathutils.bvhtree import BVHTree
+    V, F = [], []
+    for o in ext['Body'] + ext.get('Hood', []): k = len(V); V += [v.co[:] for v in o.data.vertices]; F += [[i + k for i in q.vertices] for q in o.data.polygons]
+    T = BVHTree.FromPolygons(V, F); X = np.linspace(x0, x1, 26); Y = np.linspace(-half, half, 33); Z = np.zeros((26, 33))
+    for i, x in enumerate(X):
+        for j, y in enumerate(Y): h = T.ray_cast(Vector((x, y, 1.6)), Vector((0, 0, -1)), 1.1)[0]; Z[i, j] = min(z1, (h.z if h else z1) - gap)
+    n = len(Y); me = bpy.data.meshes.new('Scuttle'); me.from_pydata([(x, y, Z[i, j]) for i, x in enumerate(X) for j, y in enumerate(Y)], [], [[i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1] for i in range(len(X) - 1) for j in range(n - 1)]); me.materials.append(bl.mat('Leather'))
+    if sum(f.normal.z for f in me.polygons) < 0: me.flip_normals()
+    o = bl.link(bpy.data.objects.new('Scuttle', me)); bl.shade(o); put('Dashboard', o)
+
+
 def _sdf(poly):
     """Signed distance to a closed polygon, negative inside."""
     A = np.array(poly, float); B = np.roll(A, -1, 0); D = B - A
