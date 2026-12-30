@@ -1,6 +1,8 @@
 """Lamborghini Revuelto on the licensed model by ALIEEEN (CC BY 4.0, source/lamborghini-revuelto/LICENSE.txt)."""
 import os, sys, math
 import numpy as np
+import bpy
+from mathutils import Vector
 from lib import bl, mech, imported, licensed
 from lib.licensed import SRC
 WB = 2.779; NOSE, TAIL, WIDTH = -.84, 3.52, 1.0
@@ -51,6 +53,20 @@ def rim_rule(part):
     return f
 
 
+def skirt(o, h=.055, flare=.0):
+    """Turned-down edge around the open border of the engine cover, so it reads as a casting when the lid is up."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); z = max(v.co.z for v in bm.verts)
+    E = [e for e in bm.edges if e.is_boundary]; new = bmesh.ops.extrude_edge_only(bm, edges=E)['geom']
+    for v in new:
+        if isinstance(v, bmesh.types.BMVert): v.co.z -= h
+    me = bpy.data.meshes.new('Engine_Skirt'); K = {f for f in new if isinstance(f, bmesh.types.BMFace)}
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in K], context='FACES'); bm.normal_update(); mid = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
+    for f in bm.faces:
+        if f.normal.dot(f.calc_center_median() - mid) < 0: f.normal_flip()
+    bm.to_mesh(me); bm.free(); me.materials.append(o.data.materials[0]); s = bl.link(bpy.data.objects.new('Engine_Skirt', me)); bl.shade(s); return s
+
+
 def car(step=.012, hi=True, only=None):
     P = {}; put = lambda n, *o: P.setdefault(n, []).extend(o); objs = {}; bl.SPEC['Paint'] = PAINT; C = sys.modules[__name__]
     S = imported.parse(OBJ, licensed.frame(OBJ, (lambda n: n.startswith('Wheel_F') and n.endswith('Tire'), lambda n: n.startswith('Wheel_B') and n.endswith('Tire')), WB, REAR['track'])); T = imported.tree(S); W = {n: S[n] for n in S if n.startswith('Wheel_')}; shell = {'Hood.075': S.pop('Hood.075')}
@@ -59,6 +75,7 @@ def car(step=.012, hi=True, only=None):
         if n != 'Body': ext.setdefault(n, []).extend(L); continue
         for o in L:
             for p, q in licensed.cut(o, REGIONS).items(): ext.setdefault('Body' if p == 'Seal' else p, []).extend(q)
+    ext['Engine'] += [skirt(o) for o in list(ext['Engine'])]
     for n, L in ext.items(): put(n, *L)
     licensed.linings(put, ext, hi, (('Hood', 'BlackSatin', .010), ('Trunk', 'BlackSatin', .010), ('Fenders', 'BlackPlastic', .012), ('FrontBumper', 'BlackPlastic', .012), ('RearBumper', 'BlackPlastic', .012), ('Door_Left', 'BlackSatin', .012), ('Door_Right', 'BlackSatin', .012), ('Body', 'BlackSatin', .012)))
     licensed.corners(objs, S, licensed.sort(W, rim_rule('Rim'), 1), (FRONT, REAR), ('265/35 ZR20', '345/30 ZR21'), hi, calipers=licensed.sort(W, rim_rule('Caliper'), 1))

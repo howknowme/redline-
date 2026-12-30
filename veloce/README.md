@@ -72,7 +72,7 @@ $BLENDER_PY blender/control.py supra_jza80 /abs/out 03_side --blend /abs/supra.b
 | `blender/lib/photo.py` | Студия Cycles и камеры |
 | `blender/tools/` | Перевод glTF, meshopt и Unity-ассетов в компактный OBJ |
 | `blender/cars/*.py` | Описание каждой машины |
-| `blender/renders/` | Контрольные рендеры |
+| `blender/renders/*.control.webp` | Контроль по машинам: 11 рендеров Cycles и вид на сайте (остальные файлы — от прежних версий) |
 | `public/models/*.glb` | Полная модель, `.lod1` и комплект дисков; meshopt, AO в цвете вершин |
 
 Новая машина: файл в `blender/cars`, сборка, запись в `src/data/{rigs,engineering,credits}.ts`.
