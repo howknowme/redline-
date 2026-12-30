@@ -111,7 +111,7 @@ export class CarRig {
   configure(c: Config, second: boolean) {
     const t = this.target; t.color.set(c.color); t.rough = c.finish === 'matte' ? .56 : c.finish === 'metallic' ? .30 : .36; t.metal = c.finish === 'metallic' ? .42 : 0; t.coat = c.finish === 'matte' ? .18 : 1; t.coatR = c.finish === 'matte' ? .5 : .03; t.flake = c.finish === 'metallic' ? 1 : c.finish === 'matte' ? .15 : .12; t.carbon = c.carbon ? 1 : 0;
     const set = (n: string, f: (m: CarMaterial) => void) => { for (const m of this.mats.get(n) ?? []) f(m); };
-    const under = new THREE.Color(c.color).multiplyScalar(.42); set('BodyShade', (m) => this.from.set(m, under)); const cab = new THREE.Color(c.cabin); set('Leather', (m) => this.from.set(m, cab)); set('Rim', (m) => this.from.set(m, new THREE.Color(c.rim))); set('Caliper', (m) => this.from.set(m, new THREE.Color(c.caliper)));
+    const under = new THREE.Color(c.color).multiplyScalar(.42); set('BodyShade', (m) => this.from.set(m, under)); const cab = new THREE.Color(c.cabin); set('Leather', (m) => this.from.set(m, cab)); set('Rim', (m) => this.from.set(m, new THREE.Color(c.rim))); set('RimDark', (m) => this.from.set(m, new THREE.Color(c.rim === '#8d9095' ? '#26272a' : c.rim))); set('Caliper', (m) => this.from.set(m, new THREE.Color(c.caliper)));
     set('Glass', (m) => { m.userData.tint = .10 + c.tint * .72; });
     const w = this.parts.get('RearWing'); if (w && second) w.node.visible = c.wing;
     if (c.wheel !== this.wheel) { this.wheel = c.wheel; this.applyWheel(); }

@@ -154,5 +154,56 @@ const chiron: Component[] = [
     text: 'Световая дуга делит салон пополам и повторяет C-линию кузова. Спидометр аналоговый, со шкалой до 500 км/ч.', facts: [['Посадка', '2'], ['Спидометр', 'аналоговый, до 500'], ['Материалы', 'кожа и алюминий']] },
 ];
 
-export const COMPONENTS: Record<string, Component[]> = { 'porsche-911-gt3-rs': porsche, 'toyota-supra-mk4': supra, 'nissan-gt-r-r35': gtr, 'mercedes-amg-gt': amg, 'audi-r8-v10': r8, 'bmw-m4-competition': m4, 'bugatti-chiron': chiron };
+const sf90: Component[] = [
+  { id: 'aero', title: 'Aerodynamics', ru: 'Аэродинамика', parts: ['RearWing', 'FrontBumper', 'RearBumper', 'Trunk', 'Hood', 'Fenders'], anchor: 'Trunk', view: { az: 42, el: 14, r: 4.6 },
+    text: 'Прижимную силу регулирует подвижная секция на корме: на скорости она опускается и закрывает верхний поток.', facts: [['Прижимная сила', '390 кг при 250 км/ч'], ['Корма', 'активная, shut-off Gurney'], ['Диффузор', 'спереди и сзади']] },
+  { id: 'engine', title: 'Engine', ru: 'Двигатель', parts: ['Engine', 'Exhaust'], anchor: 'Engine', view: { az: 48, el: 18, r: 3.1 },
+    text: 'V8 с двумя турбинами из семейства F154 и три электромотора. Батарея одна тянет машину до 25 км.', facts: [['Рабочий объём', '3990 см³'], ['ДВС', '780 л.с.'], ['Электромоторы', '220 л.с.'], ['Всего', '1000 л.с.']] },
+  { id: 'transmission', title: 'Transmission', ru: 'Трансмиссия', parts: ['Transmission', 'Ancillaries'], anchor: 'Transmission', view: { az: -28, el: 24, r: 3.4 },
+    text: 'Коробка с двумя сцеплениями обходится без задней передачи: назад машина едет на электротяге. Два мотора спереди раздают момент по колёсам.', facts: [['Тип', '8-ст. DCT'], ['Привод', 'полный, передняя ось электрическая'], ['Батарея', '7,9 кВт·ч']] },
+  { id: 'suspension', title: 'Suspension', ru: 'Подвеска', parts: ['Suspension'], anchor: 'Suspension', offset: [-1.2, .1, .5], view: { az: -34, el: 12, r: 3.2 },
+    text: 'Адаптивные амортизаторы. Передние электромоторы помогают повороту, меняя тягу каждого колеса.', facts: [['Спереди', 'двойные поперечные рычаги'], ['Сзади', 'многорычажная'], ['Векторизация тяги', 'передняя ось']] },
+  { id: 'brakes', title: 'Braking System', ru: 'Тормозная система', parts: brakes, anchor: 'Disc_FL', view: { az: -24, el: 6, r: 2.7 },
+    text: 'Электронное управление делит торможение между карбон-керамикой и рекуперацией.', facts: [['Диски спереди', '398 мм'], ['Диски сзади', '360 мм'], ['Материал', 'карбон-керамика']] },
+  { id: 'chassis', title: 'Chassis', ru: 'Шасси', parts: ['Chassis'], anchor: 'Chassis', offset: [.1, -.1, .7], view: { az: -28, el: 26, r: 4.8 },
+    text: 'Алюминиевая структура с карбоновой перегородкой между салоном и мотором.', facts: [['Структура', 'алюминий и карбон'], ['Колёсная база', '2650 мм'], ['Сухая масса', '1570 кг']] },
+  { id: 'interior', title: 'Interior', ru: 'Интерьер', parts: ['Interior', 'Steering_Wheel', 'Dashboard', 'Seats'], anchor: 'Dashboard', offset: [-.1, .2, 0], view: { az: 28, el: 30, r: 3.4 },
+    text: 'Вместо приборов изогнутый экран, почти всё управление собрано на руле.', facts: [['Посадка', '2'], ['Приборы', 'экран 16 дюймов'], ['Управление', 'сенсоры на руле']] },
+];
+
+const revuelto: Component[] = [
+  { id: 'aero', title: 'Aerodynamics', ru: 'Аэродинамика', parts: ['RearWing', 'FrontBumper', 'RearBumper', 'Trunk', 'Hood', 'Fenders'], anchor: 'Trunk', view: { az: 42, el: 14, r: 4.6 },
+    text: 'Воздух идёт сквозь кузов: через каналы у фар, за дверями и над мотором. Заднее крыло меняет положение.', facts: [['Крыло', 'активное, три положения'], ['Свет', 'Y-образные огни'], ['Диффузор', 'крупный, с наклоном']] },
+  { id: 'engine', title: 'Engine', ru: 'Двигатель', parts: ['Engine', 'Exhaust'], anchor: 'Engine', view: { az: 48, el: 18, r: 3.1 },
+    text: 'Атмосферный V12 развёрнут на 180° относительно Aventador: коробка теперь сзади, место в тоннеле занимает батарея.', facts: [['Рабочий объём', '6498 см³'], ['ДВС', '825 л.с. при 9250 об/мин'], ['Электромоторы', '3'], ['Всего', '1015 л.с.']] },
+  { id: 'transmission', title: 'Transmission', ru: 'Трансмиссия', parts: ['Transmission', 'Ancillaries'], anchor: 'Transmission', view: { az: -28, el: 24, r: 3.4 },
+    text: 'Поперечная коробка с двумя сцеплениями стоит за двигателем. Два электромотора крутят передние колёса, третий встроен в коробку.', facts: [['Тип', '8-ст. DCT, поперечная'], ['Привод', 'полный, передняя ось электрическая'], ['Батарея', '3,8 кВт·ч']] },
+  { id: 'suspension', title: 'Suspension', ru: 'Подвеска', parts: ['Suspension'], anchor: 'Suspension', offset: [-1.2, .1, .5], view: { az: -34, el: 12, r: 3.2 },
+    text: 'Полуактивные амортизаторы и подруливающие задние колёса.', facts: [['Спереди', 'двойные поперечные рычаги'], ['Сзади', 'двойные поперечные рычаги'], ['Подруливание', 'задняя ось']] },
+  { id: 'brakes', title: 'Braking System', ru: 'Тормозная система', parts: brakes, anchor: 'Disc_FL', view: { az: -24, el: 6, r: 2.7 },
+    text: 'Карбон-керамика с десятипоршневыми суппортами спереди; часть замедления берут на себя электромоторы.', facts: [['Диски спереди', '410 мм'], ['Диски сзади', '390 мм'], ['Суппорты', '10 / 4 поршня']] },
+  { id: 'chassis', title: 'Chassis', ru: 'Шасси', parts: ['Chassis'], anchor: 'Chassis', offset: [.1, -.1, .7], view: { az: -28, el: 26, r: 4.8 },
+    text: 'Монофюзеляж: монокок и передний силовой каркас из карбона, сзади алюминиевый подрамник.', facts: [['Структура', 'карбон и алюминий'], ['Колёсная база', '2779 мм'], ['Сухая масса', '1772 кг']] },
+  { id: 'interior', title: 'Interior', ru: 'Интерьер', parts: ['Interior', 'Steering_Wheel', 'Dashboard', 'Seats'], anchor: 'Dashboard', offset: [-.1, .2, 0], view: { az: 28, el: 30, r: 3.4 },
+    text: 'Три экрана, шестиугольные дефлекторы и кнопка старта под красной крышкой.', facts: [['Посадка', '2'], ['Экраны', '12,3 / 8,4 / 9,1 дюйма'], ['Режимы', '13']] },
+];
+
+const p720: Component[] = [
+  { id: 'aero', title: 'Aerodynamics', ru: 'Аэродинамика', parts: ['RearWing', 'FrontBumper', 'RearBumper', 'Trunk', 'Hood', 'Fenders'], anchor: 'Trunk', view: { az: 42, el: 14, r: 4.6 },
+    text: 'Активная карбоновая корма: на торможении крыло встаёт щитом. Воздух к радиаторам идёт сквозь двойную обшивку дверей.', facts: [['Крыло', 'активное, воздушный тормоз'], ['Воздухозаборники', 'скрыты в дверях'], ['Фары', 'в «глазницах» с каналом для воздуха']] },
+  { id: 'engine', title: 'Engine', ru: 'Двигатель', parts: ['Engine', 'Exhaust'], anchor: 'Engine', view: { az: 48, el: 18, r: 3.1 },
+    text: 'M840T: V8 с плоским коленвалом и двумя турбинами twin-scroll. Его видно сквозь заднее стекло.', facts: [['Рабочий объём', '3994 см³'], ['Мощность', '720 л.с. при 7500 об/мин'], ['Момент', '770 Нм'], ['Турбины', '2, twin-scroll']] },
+  { id: 'transmission', title: 'Transmission', ru: 'Трансмиссия', parts: ['Transmission'], anchor: 'Transmission', view: { az: -28, el: 24, r: 3.4 },
+    text: 'Семиступенчатая коробка SSG с двумя сцеплениями. Блокировки дифференциала нет: её роль берут на себя тормоза.', facts: [['Тип', '7-ст. SSG'], ['Привод', 'задний'], ['Дифференциал', 'открытый, с Brake Steer']] },
+  { id: 'suspension', title: 'Suspension', ru: 'Подвеска', parts: ['Suspension'], anchor: 'Suspension', offset: [-1.2, .1, .5], view: { az: -34, el: 12, r: 3.2 },
+    text: 'Proactive Chassis Control II: гидравлические контуры амортизаторов связаны между собой, поэтому обычные стабилизаторы не нужны.', facts: [['Спереди', 'двойные поперечные рычаги'], ['Сзади', 'двойные поперечные рычаги'], ['Стабилизаторы', 'нет, гидравлика PCC II']] },
+  { id: 'brakes', title: 'Braking System', ru: 'Тормозная система', parts: brakes, anchor: 'Disc_FL', view: { az: -24, el: 6, r: 2.7 },
+    text: 'Карбон-керамика на обеих осях; на торможении помогает поднятое крыло.', facts: [['Диски спереди', '390 мм'], ['Диски сзади', '380 мм'], ['Материал', 'карбон-керамика']] },
+  { id: 'chassis', title: 'Chassis', ru: 'Шасси', parts: ['Chassis'], anchor: 'Chassis', offset: [.1, -.1, .7], view: { az: -28, el: 26, r: 4.8 },
+    text: 'Monocage II: карбоновый монокок вместе с дугой крыши. Он позволил сделать тонкие стойки и низкий порог.', facts: [['Структура', 'карбоновый монокок'], ['Колёсная база', '2670 мм'], ['Сухая масса', '1283 кг']] },
+  { id: 'interior', title: 'Interior', ru: 'Интерьер', parts: ['Interior', 'Steering_Wheel', 'Dashboard', 'Seats'], anchor: 'Dashboard', offset: [-.1, .2, 0], view: { az: 28, el: 30, r: 3.4 },
+    text: 'Складная приборная панель: на треке она поворачивается ребром и оставляет только передачу, обороты и скорость.', facts: [['Посадка', '2'], ['Приборы', 'складной экран'], ['Центральный экран', '8 дюймов']] },
+];
+
+export const COMPONENTS: Record<string, Component[]> = { 'porsche-911-gt3-rs': porsche, 'toyota-supra-mk4': supra, 'nissan-gt-r-r35': gtr, 'mercedes-amg-gt': amg, 'audi-r8-v10': r8, 'bmw-m4-competition': m4, 'bugatti-chiron': chiron, 'ferrari-sf90-stradale': sf90, 'lamborghini-revuelto': revuelto, 'mclaren-720s': p720 };
 export const componentsFor = (id: string) => COMPONENTS[id] ?? porsche;

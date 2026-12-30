@@ -8,6 +8,9 @@ const front = (gearbox: Moves[string]['t'], over: Moves = {}): Moves => ({ ...MO
 
 const MID: Moves = { ...MOVES, Engine: { t: [.30, .46, 0], a: .52, b: 1 }, Transmission: { t: [.10, .06, 0], a: .52, b: 1 } };
 
+/** Mid-engined cars on the licensed bodies: cabin and high-voltage parts leave separately. */
+const HYBRID: Moves = { ...MID, Cooling: { t: [-1.10, .16, 0], a: .30, b: .84 }, Ancillaries: { t: [-.20, .92, 0], a: .40, b: .92 }, Dashboard: { t: [-.34, .74, 0], a: .44, b: .96 }, Seats: { t: [.06, .86, 0], a: .42, b: .94 } };
+
 const RIGS: Record<string, Rig> = {
   'porsche-911-gt3-rs': { eye: [1.36, 1.045, .365], tyre: .36, wheels: [['y5', 'Forged Y'], ['mesh', 'Magnesium'], ['blade10', 'Blade 10']], moves: MOVES },
   'toyota-supra-mk4': { eye: [1.60, 1.045, -.365], tyre: .33, wheels: [['five', 'Factory 5'], ['mesh', 'Mesh'], ['blade10', 'Blade 10']], moves: front([.05, .12, 0], { Cooling: { t: [-1.55, .10, 0], a: .30, b: .84 }, Ancillaries: { t: [-.10, 1.02, 0], a: .40, b: .92 }, Dashboard: { t: [-.30, .74, 0], a: .44, b: .96 }, Seats: { t: [.10, .80, 0], a: .42, b: .94 } }) },
@@ -15,6 +18,9 @@ const RIGS: Record<string, Rig> = {
   'mercedes-amg-gt': { eye: [1.925, 1.085, .365], tyre: .345, wheels: [['mesh', 'Cross-spoke'], ['blade10', 'Blade 10'], ['multi7', 'Multi 7']], moves: front([.10, .10, 0]) },
   'audi-r8-v10': { eye: [1.31, 1.03, .365], tyre: .35, wheels: [['blade10', 'Blade 10'], ['double5', 'Double 5'], ['mesh', 'Mesh']], moves: MID },
   'bmw-m4-competition': { eye: [1.70, 1.16, .365], tyre: .348, wheels: [['double5', 'M Double 5'], ['mesh', 'Mesh'], ['blade10', 'Blade 10']], moves: front([.05, .12, 0]) },
+  'ferrari-sf90-stradale': { eye: [1.45, 1.0, .365], tyre: .35, wheels: [['five', 'Factory 5'], ['double5', 'Double 5'], ['mesh', 'Mesh']], moves: HYBRID },
+  'lamborghini-revuelto': { eye: [1.40, .98, .42], tyre: .365, wheels: [['y5', 'Factory Y'], ['double5', 'Double 5'], ['mesh', 'Mesh']], moves: HYBRID },
+  'mclaren-720s': { eye: [1.38, .96, .36], tyre: .34, wheels: [['double5', 'Double 5'], ['mesh', 'Mesh'], ['blade10', 'Blade 10']], moves: HYBRID },
   'bugatti-chiron': { eye: [1.27, 1.015, .365], tyre: .35, wheels: [['multi7', 'Multi 7'], ['blade10', 'Blade 10'], ['mesh', 'Mesh']], moves: MID },
 };
 export const rigFor = (id: string): Rig => RIGS[id] ?? RIGS['porsche-911-gt3-rs'];

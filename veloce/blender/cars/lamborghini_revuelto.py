@@ -53,8 +53,8 @@ def rim_rule(part):
 
 def car(step=.012, hi=True, only=None):
     P = {}; put = lambda n, *o: P.setdefault(n, []).extend(o); objs = {}; bl.SPEC['Paint'] = PAINT; C = sys.modules[__name__]
-    S = imported.parse(OBJ, licensed.frame(OBJ, (lambda n: n.startswith('Wheel_F') and n.endswith('Tire'), lambda n: n.startswith('Wheel_B') and n.endswith('Tire')), WB, REAR['track'])); W = {n: S[n] for n in S if n.startswith('Wheel_')}; shell = {'Hood.075': S.pop('Hood.075')}
-    ext = licensed.sort(S, rule, 1); sh = licensed.sort(shell, rule, 1)
+    S = imported.parse(OBJ, licensed.frame(OBJ, (lambda n: n.startswith('Wheel_F') and n.endswith('Tire'), lambda n: n.startswith('Wheel_B') and n.endswith('Tire')), WB, REAR['track'])); T = imported.tree(S); W = {n: S[n] for n in S if n.startswith('Wheel_')}; shell = {'Hood.075': S.pop('Hood.075')}
+    ext = licensed.sort(S, rule, 1, scene=T); sh = licensed.sort(shell, rule, 1, scene=T)
     for n, L in sh.items():
         if n != 'Body': ext.setdefault(n, []).extend(L); continue
         for o in L:

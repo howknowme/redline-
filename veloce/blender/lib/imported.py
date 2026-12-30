@@ -70,10 +70,18 @@ def load(path, xf):
     return out
 
 
-def outward(bm):
+def tree(S):
+    """BVH over every source object: the rest of the car hides the inner side of its skins."""
+    from mathutils.bvhtree import BVHTree
+    V, F, n = [], [], 0
+    for s in S.values(): V.append(s.W); F.append(s.G + n); n += len(s.W)
+    return BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F).tolist())
+
+
+def outward(bm, T):
     """Turn every skin patch to the side that sees open space. Patches end at folds and at edges shared by more than two faces."""
-    from mathutils import Vector; from mathutils.bvhtree import BVHTree
-    bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.normal_update(); T = BVHTree.FromBMesh(bm); seen = set(); flip = []; rng = np.random.default_rng(1); J = rng.normal(size=(5, 3)) * .35; J[0] = 0
+    from mathutils import Vector
+    bm.faces.ensure_lookup_table(); bm.faces.index_update(); bm.normal_update(); seen = set(); flip = []; rng = np.random.default_rng(1); J = rng.normal(size=(5, 3)) * .35; J[0] = 0
     for f0 in bm.faces:
         if f0.index in seen: continue
         st, isl = [(f0, 1)], []; seen.add(f0.index)
@@ -89,7 +97,7 @@ def outward(bm):
                 seen.add(m.face.index); st.append((m.face, s2))
         isl.sort(key=lambda q: -q[0].calc_area()); vote = 0.
         for f, sg in isl[:60]:
-            c = f.calc_center_median(); a = f.calc_area()
+            c = f.calc_center_median(); a = f.calc_area(); n = f.normal; vote += .35 * a * sg * (1 if n.y * c.y * 1.2 + n.z * (c.z - .45) + n.x * (c.x - 1.3) * .35 > 0 else -1)   # tie-break: away from the middle of the car
             for d in J:
                 v = (f.normal + Vector(d)).normalized()
                 if v.dot(f.normal) < .3: continue
@@ -100,14 +108,14 @@ def outward(bm):
     bmesh.ops.reverse_faces(bm, faces=flip); bm.normal_update()
 
 
-def refine(s, slot, names, levels=1, crease=32, quad=True, orient=False):
+def refine(s, slot, names, levels=1, crease=32, quad=True, orient=None):
     """slot: per-face index into names ('Part|Material', -1 = drop). Rebuilds quads, subdivides with creased edges, returns {part: object}."""
     keep = slot >= 0; G, S, U = s.G[keep], slot[keep], s.uv[keep]; used, inv = np.unique(G, return_inverse=True); G = inv.reshape(G.shape)
     me = bpy.data.meshes.new('src'); me.from_pydata(s.W[used].tolist(), [], G.tolist())
     for n in names: me.materials.append(bl.mat(n.split('|')[1]))
     me.polygons.foreach_set('material_index', S.astype(np.int32)); me.polygons.foreach_set('use_smooth', np.ones(len(G), bool)); me.uv_layers.new(name='Src').data.foreach_set('uv', U.astype(np.float32).ravel()); me.validate()
     bm = bmesh.new(); bm.from_mesh(me)
-    if orient: outward(bm)
+    if orient is not None: outward(bm, orient)
     cr = bm.edges.layers.float.new('crease_edge'); lim = math.radians(crease)
     for e in bm.edges:
         sh = len(e.link_faces) != 2 or e.calc_face_angle(0) > lim; part = len(e.link_faces) == 2 and names[e.link_faces[0].material_index].split('|')[0] != names[e.link_faces[1].material_index].split('|')[0]
@@ -140,3 +148,16 @@ def lining(o, off=.0035, mat='Underbody', ratio=.35, where=None, solid=0.):
     bmesh.ops.reverse_faces(b, faces=b.faces); b.to_mesh(q.data); b.free(); q.data.materials.clear(); q.data.materials.append(bl.mat(mat)); q.data.polygons.foreach_set('material_index', np.zeros(len(q.data.polygons), np.int32))
     if ratio < 1: bl.mod(q, 'DECIMATE', ratio=ratio); bl.apply(q)
     return q
+
+
+def drop_hidden(o, T, rays=40, mats=('Paint',)):
+    """Delete painted flanges nobody can see on the assembled car: every ray from both sides of the face ends inside it."""
+    rng = np.random.default_rng(3); D = rng.normal(size=(rays, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; from mathutils import Vector; D = [Vector(d) for d in D]; bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+    idx = {i for i, m in enumerate(o.data.materials) if m.name.split('.')[0] in mats}; free = np.zeros(len(bm.faces), bool)
+    for f in bm.faces:
+        if f.material_index not in idx: free[f.index] = True; continue
+        c = f.calc_center_median(); n = f.normal
+        for d in D:
+            if T.ray_cast(c + n * (.0015 if d.dot(n) > 0 else -.0015), d, 20)[0] is None: free[f.index] = True; break
+    near = {g.index for f in bm.faces if free[f.index] for v in f.verts for g in v.link_faces}   # one ring of overlap behind the visible edge
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not free[f.index] and f.index not in near], context='FACES'); n = len(o.data.polygons); bm.to_mesh(o.data); bm.free(); return n - len(o.data.polygons)

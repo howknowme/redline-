@@ -85,6 +85,7 @@ def skin(put, hi, shell=True, cab=True):
 def panels(put, ext, hi):
     # the source carries one flat sheet under the bonnet: the real bay replaces it
     b = bmesh.new(); b.from_mesh(ext['Chassis'].data); bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().x < .75 and f.calc_center_median().z > .56 and abs(f.normal.z) > .45 and abs(f.calc_center_median().y) < .84], context='FACES'); b.to_mesh(ext['Chassis'].data); b.free()
+    T = bvh(*ext.values()); print('hidden flanges', [imported.drop_hidden(ext[n], T) for n in ('RearBumper', 'FrontBumper')])
     for n, o in ext.items(): put(n, o)
     h, t = bulbs(); put('Headlights', *h); put('Taillights', *t)
     # inner skins, hood frame, latch

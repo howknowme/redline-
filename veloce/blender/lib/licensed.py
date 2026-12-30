@@ -32,21 +32,25 @@ def components(s):
     return s.groups(np.ones(len(s.a), bool))
 
 
-def sort(S, rule, levels=1, crease=32):
-    """rule(object, material, lo, hi) -> 'Part|Material' or None, asked once per connected piece. Returns {part: [objects]}."""
-    out = {}
+def sort(S, rule, levels=1, crease=32, scene=None, fine=()):
+    """rule(object, material, lo, hi) -> 'Part|Material' or None, asked once per connected piece; materials in `fine` are asked per patch. Returns {part: [objects]}."""
+    out = {}; T = None if scene is False else scene or imported.tree(S)   # scene=False: the author's winding is already right
     for n, s in S.items():
         lab = components(s); names, slot = [], np.full(len(s.G), -1)
         for l in range(lab.max() + 1):
             f = np.nonzero(lab == l)[0]
             for mi in set(s.mi[f].tolist()):
-                g = f[s.mi[f] == mi]; r = rule(n, s.mats[mi], *s.box(g))
-                if r:
-                    if r not in names: names.append(r)
-                    slot[g] = names.index(r)
+                g = f[s.mi[f] == mi]
+                if s.mats[mi] in fine: q = s.groups((s.mi[s.a] == mi) & (s.mi[s.b] == mi))[g]; L = [g[q == i] for i in np.unique(q)]
+                else: L = [g]
+                for g in L:
+                    r = rule(n, s.mats[mi], *s.box(g))
+                    if r:
+                        if r not in names: names.append(r)
+                        slot[g] = names.index(r)
         if not names: continue
         lv = levels(n) if callable(levels) else levels
-        for p, o in imported.refine(s, slot, names, lv, crease, orient=True).items(): out.setdefault(p, []).append(o)
+        for p, o in imported.refine(s, slot, names, lv, crease, orient=T).items(): out.setdefault(p, []).append(o)
     return out
 
 
@@ -75,7 +79,9 @@ def corners(objs, S, rims, dims, tyres, hi, disc='CarbonDisc', calipers=None, dr
         for s, sn in ((1, 'R'), (-1, 'L')):
             c = (d['x'], d['track'] * s, d['z']); M = Tr(*c) @ Matrix.Rotation(-math.pi / 2 if s > 0 else math.pi / 2, 4, 'X')
             for o, n in ((ty, 'Tyre_'), (di, 'Disc_')) + (((ca, 'Caliper_'),) if not calipers else ()): q = bl.dup(o, n + ax + sn, M); bl.apply(q); bl.pivot(q, c); objs[q.name] = q
-            for part, R in (('Rim_', rims), ('Caliper_', calipers)):
+            if isinstance(rims, str):  # the source has no usable rim: one of our forged designs
+                q = wheels.rim(rims, d['rw'], d['W'] - .022, face=.055 if ax == 'F' else .075); q.name = 'Rim_' + ax + sn; q.data.transform(M); bl.pivot(q, c); objs[q.name] = q
+            for part, R in (('Rim_', None if isinstance(rims, str) else rims), ('Caliper_', calipers)):
                 if R: o = bl.join(part + ax + sn, R[ax + sn], c); objs[o.name] = o; o.data.transform(Matrix(M4)) if part == 'Caliper_' else None
                 if R and part == 'Caliper_': y = max(s * q.co.y for q in o.data.vertices); o.data.transform(Matrix.Translation((0, s * min(0, d['W'] / 2 - .078 - y), 0)))   # clear of the spokes
                 if R and part == 'Rim_':  # straighten a steered wheel and centre it on the hub

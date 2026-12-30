@@ -1,0 +1,9 @@
+/** Bodies built on third-party models: the licence asks for author, source, licence and a note on changes. */
+export interface Credit { car: string; title: string; author: string; url: string }
+export const LICENCE = 'https://creativecommons.org/licenses/by/4.0/';
+export const CREDITS: Credit[] = [
+  { car: 'toyota-supra-mk4', title: '1993 toyota supra', author: 'ShaheerHashmi', url: 'https://sketchfab.com/3d-models/1993-toyota-supra-0c810d1e1fc74f14b9254bba09539f7b' },
+  { car: 'ferrari-sf90-stradale', title: '2020 Ferrari SF90 Stradale', author: '_Sheep19', url: 'https://sketchfab.com/3d-models/2020-ferrari-sf90-stradale-b5bd45c9ebd54d25b990a38de04d72e2' },
+  { car: 'mclaren-720s', title: '2017 Mclaren 720s', author: '_Sheep19', url: 'https://sketchfab.com/3d-models/2017-mclaren-720s-f7bece69400f4640a4a3be746b44998b' },
+  { car: 'lamborghini-revuelto', title: 'Free Lamborghini Revuelto', author: 'ALIEEEN', url: 'https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3' },
+];
