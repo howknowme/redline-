@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect } from 'react';
 import { useStore } from './store';
 import { goTo, lockScroll, startScroll } from './lib/scroll';
 import { startPointer } from './lib/pointer';
-import { Background, Cursor, Fallback, GiantType, Loader, Nav } from './ui/Chrome';
+import { Background, Cursor, Fallback, GiantType, Loader, Nav, SlowNotice } from './ui/Chrome';
 import { Hero } from './sections/Hero';
 import { Engineering } from './sections/Engineering';
 import { Configure } from './sections/Configure';
@@ -24,7 +24,7 @@ export default function App() {
       {webgl ? <Suspense fallback={null}><Stage /></Suspense> : <Fallback />}
       <Nav />
       <main className={`main at-${section}`}><Hero /><Engineering /><Configure /><Performance /><MapSection /><Collection /><Outro /></main>
-      <Loader /><Cursor />
+      <SlowNotice /><Loader /><Cursor />
     </>
   );
 }

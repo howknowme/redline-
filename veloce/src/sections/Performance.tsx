@@ -3,7 +3,7 @@ import { byId } from '../data/cars';
 import { useStore } from '../store';
 import { onFrame, playPerf, scrubPerf } from '../lib/scroll';
 import { accel, stage } from '../lib/stage';
-import { Btn, Counter, Scrubber } from '../ui/bits';
+import { Btn, Counter, put, Scrubber } from '../ui/bits';
 
 const get = () => stage.perf; const txt = () => `${stage.time.toFixed(1)} секунды, ${Math.round(stage.speed)} километров в час`;
 const ARC = 2 * Math.PI * 88 * .75;
@@ -15,8 +15,8 @@ export function Performance() {
   const gear = useRef(1);
   useEffect(() => onFrame(() => {
     if (!r.t.current || useStore.getState().section !== 'performance') return; const v = stage.speed; let i = c.gears.findIndex((g) => v < g - .5); if (i < 0) i = c.gears.length - 1; const lo = i ? c.gears[i - 1] : 0; const idle = 900; const rpm = v < .5 ? idle : Math.min(c.rpm, i ? c.rpm * (v / c.gears[i]) : Math.max(c.rpm * .42, c.rpm * (v / c.gears[0]))); void lo;
-    r.t.current.textContent = stage.time.toFixed(2).replace('.', ','); const g = r.g.current as HTMLSpanElement; if (gear.current !== i + 1) { gear.current = i + 1; g.classList.remove('sh'); void g.offsetWidth; g.classList.add('sh'); } g.textContent = v < .5 ? 'N' : String(i + 1);
-    const k = rpm / (c.rpm * 1.08); (r.rpm.current as HTMLSpanElement).textContent = (Math.round(rpm / 50) * 50).toLocaleString('ru-RU'); (r.arc.current as SVGCircleElement).style.strokeDashoffset = String(ARC * (1 - k)); (r.nd.current as SVGLineElement).style.transform = `rotate(${-135 + 270 * k}deg)`;
+    put(r.t.current, stage.time.toFixed(2).replace('.', ',')); const g = r.g.current as HTMLSpanElement; if (gear.current !== i + 1) { gear.current = i + 1; g.classList.remove('sh'); void g.offsetWidth; g.classList.add('sh'); } put(g, v < .5 ? 'N' : String(i + 1));
+    const k = rpm / (c.rpm * 1.08); put(r.rpm.current, String(Math.round(rpm / 50) * 50).replace(/(\d)(\d{3})$/, '$1\u00a0$2')); (r.arc.current as SVGCircleElement).style.strokeDashoffset = String(ARC * (1 - k)); (r.nd.current as SVGLineElement).style.transform = `rotate(${-135 + 270 * k}deg)`;
   }), [c]);
   const N = Math.round(c.rpm / 1000);
   return (

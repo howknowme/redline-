@@ -70,8 +70,10 @@ const PEEL = `#include <clearcoat_normal_fragment_maps>
 const CLEAR = new Set(['Mirror', 'Glass']);
 export type CarMaterial = THREE.MeshPhysicalMaterial & { userData: { kind: string; flake: { value: number } } };
 
-export function makeMaterial(name: string, u: PartUniforms): CarMaterial {
-  const { detail = 'none', glass, cabin, ...def } = DEFS[name] ?? D('#888888', 0, .5);
+/** `simple` keeps shape and colour but skips procedural noise, sheen and the second reflection of a clear coat. */
+export function makeMaterial(name: string, u: PartUniforms, simple = false): CarMaterial {
+  const { detail: full = 'none', glass, cabin, ...def } = DEFS[name] ?? D('#888888', 0, .5); const lacquer = full === 'flake'; const detail: Detail = simple && full !== 'carbon' && full !== 'hex' ? 'none' : full;
+  if (simple) { delete def.sheen; delete def.sheenRoughness; delete def.sheenColor; delete def.clearcoat; delete def.clearcoatRoughness; delete def.specularIntensity; }
   const m = new THREE.MeshPhysicalMaterial(def) as CarMaterial; m.name = name;
   if (glass) { m.transparent = true; m.depthWrite = false; m.side = THREE.FrontSide; }
   if (cabin) { m.envMapIntensity = .55; m.side = THREE.DoubleSide; }
@@ -85,7 +87,7 @@ export function makeMaterial(name: string, u: PartUniforms): CarMaterial {
       float h3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n vec3 an = abs(vObjN);\n ${DETAIL[detail]}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec3 tx = normalize(cross(normal, vec3(.31, .93, .17))); vec3 ty = cross(normal, tx); normal = normalize(normal + tx * weave.x + ty * weave.y); ${detail === 'flake' ? DEEP : ''} }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec3 tx = normalize(cross(normal, vec3(.31, .93, .17))); vec3 ty = cross(normal, tx); normal = normalize(normal + tx * weave.x + ty * weave.y); ${lacquer ? DEEP : ''} }`)
       .replace('#include <clearcoat_normal_fragment_maps>', detail === 'flake' ? PEEL : '#include <clearcoat_normal_fragment_maps>')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         float ao = mix(1., vAo, uAO); float aos = mix(1., smoothstep(0., .75, vAo), uAO);
@@ -98,7 +100,7 @@ export function makeMaterial(name: string, u: PartUniforms): CarMaterial {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.3, .6, .1))) * .16, uDim * .94);
         gl_FragColor.rgb += uHiColor * uHi * (.012 + .30 * pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 3.));`);
   };
-  m.customProgramCacheKey = () => `veloce-${detail}-${glass ? 1 : 0}`;
+  m.customProgramCacheKey = () => `veloce-${detail}-${glass ? 1 : 0}-${lacquer ? 1 : 0}`;
   return m;
 }
 

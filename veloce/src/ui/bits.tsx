@@ -1,7 +1,11 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { useStore } from '../store';
+import type { Theme } from '../data/cars';
 import { onFrame } from '../lib/scroll';
+
+/** Write text only when it changes: an identical write still costs the browser a layout. */
+export const put = (e: Element | null, s: string) => { if (e && e.textContent !== s) e.textContent = s; };
 
 /** Per-letter reveal; re-runs whenever `text` changes. */
 export function Letters({ text, className = '', stagger = 34 }: { text: string; className?: string; stagger?: number }) {
@@ -29,7 +33,7 @@ export function Btn({ children, ghost, on, small, ...p }: { children: ReactNode;
 /** Hairline slider whose position is read from the frame clock, not from React. */
 export function Scrubber({ label, get, set, valueText, ticks = 0, onStart }: { label: string; get: () => number; set: (k: number) => void; valueText: () => string; ticks?: number; onStart?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => onFrame(() => { const b = box.current; if (!b) return; const k = get(); b.style.setProperty('--k', k.toFixed(4)); b.setAttribute('aria-valuenow', String(Math.round(k * 100))); b.setAttribute('aria-valuetext', valueText()); }), [get, valueText]);
+  useEffect(() => { let last = NaN; return onFrame(() => { const b = box.current; if (!b) return; const k = get(); if (Math.abs(k - last) < 5e-5) return; last = k; b.style.setProperty('--k', k.toFixed(4)); b.setAttribute('aria-valuenow', String(Math.round(k * 100))); b.setAttribute('aria-valuetext', valueText()); }); }, [get, valueText]);
   const at = (e: React.PointerEvent) => { const b = (box.current as HTMLDivElement).getBoundingClientRect(); set((e.clientX - b.left) / b.width); };
   return (
     <div ref={box} className="scrub" data-ui data-cursor="drag" role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={100}
@@ -38,4 +42,10 @@ export function Scrubber({ label, get, set, valueText, ticks = 0, onStart }: { l
       <div className="ticks" aria-hidden>{Array.from({ length: ticks }, (_, i) => <i key={i} />)}</div><div className="fill" /><div className="knob" />
     </div>
   );
+}
+
+/** Coloured backdrop: the new colour fades in over the old one, so the page is painted once instead of on every frame. */
+export function Tint({ theme, className }: { theme: Theme; className: string }) {
+  const [l, setL] = useState([{ theme, n: 0 }]); if (l[l.length - 1].theme !== theme) setL([...l.slice(-2), { theme, n: l[l.length - 1].n + 1 }]);
+  return <>{l.map((x, i) => <div key={x.n} className={`${className} ${x.n ? 'tint' : ''}`} style={{ ['--glow' as string]: x.theme.glow, ['--mid' as string]: x.theme.mid, ['--deep' as string]: x.theme.deep }} onAnimationEnd={() => i === l.length - 1 && setL((q) => q.slice(-1))} />)}</>;
 }

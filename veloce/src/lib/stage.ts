@@ -15,11 +15,10 @@ export const POSES = {
 export const stage = {
   pose: { ...POSES.hero } as Pose, explode: 0, time: 0, speed: 0, perf: 0,
   drag: false, yaw: 0, pitch: 0, vyaw: 0, vpitch: 0, zoom: 0, look: { yaw: 0, pitch: 0 },
-  px: 0, py: 0, idle: 0, swap: 0, swapDir: 1, intro: 0,
+  px: 0, py: 0, idle: 0, /** 1 while two cars trade places */ swap: 0, intro: 0,
   /** projected anchor of the highlighted component, css pixels */
   anchor: { x: 0, y: 0, on: false },
   shot: null as null | ((done: (c: HTMLCanvasElement) => void) => void),
-  invalidate: () => {},
 };
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) (window as unknown as { __stage: typeof stage }).__stage = stage;
 

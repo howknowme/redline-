@@ -4,14 +4,14 @@ import { byId } from '../data/cars';
 import { useStore } from '../store';
 import { animateExplode, onFrame, scrubExplode } from '../lib/scroll';
 import { stage } from '../lib/stage';
-import { Scrubber } from '../ui/bits';
+import { put, Scrubber } from '../ui/bits';
 
 const get = () => stage.explode; const txt = () => `Разобран на ${Math.round(stage.explode * 100)} %`;
 
 export function Engineering() {
   const { carId, hover, focus, set, section } = useStore(); const list = componentsFor(carId); const act = hover ?? focus; const line = useRef<SVGPathElement>(null); const dot = useRef<SVGGElement>(null); const pct = useRef<HTMLSpanElement>(null); const items = useRef<Record<string, HTMLLIElement | null>>({});
   useEffect(() => onFrame(() => {
-    if (pct.current) pct.current.textContent = String(Math.round(stage.explode * 100)).padStart(3, '0');
+    put(pct.current, String(Math.round(stage.explode * 100)).padStart(3, '0'));
     const l = line.current, d = dot.current; if (!l || !d) return; const el = act ? items.current[act] : null; const on = !!el && stage.anchor.on; l.style.opacity = d.style.opacity = on ? '1' : '0'; if (!on || !el) return;
     const b = el.getBoundingClientRect(); const x1 = b.left - 14, y1 = b.top + 24, { x, y } = stage.anchor; const mx = Math.max(x + 40, x1 - 90); l.setAttribute('d', `M${x1} ${y1} H${mx} L${x} ${y}`); d.setAttribute('transform', `translate(${x} ${y})`);
   }), [act]);

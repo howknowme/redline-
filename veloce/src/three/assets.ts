@@ -7,6 +7,7 @@ type Entry = { glb: number; lod1: number; wheels: number };
 export const MODELS = manifest as Record<string, Entry>;
 export const hasModel = (id: string) => id in MODELS;
 
+MeshoptDecoder.useWorkers?.(2); // unpack geometry off the main thread
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const url = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 
@@ -23,7 +24,7 @@ const cache = new Map<string, Promise<THREE.Group>>();
 export function loadCar(id: string, lite: boolean, on?: (p: number) => void) {
   const key = `${id}|${lite}`; let p = cache.get(key);
   if (!p) { const m = MODELS[id]; p = bytes(`models/${id}${lite ? '.lod1' : ''}.glb`, lite ? m.lod1 : m.glb, on).then(parse); p.catch(() => cache.delete(key)); cache.set(key, p); }
-  else p.then(() => on?.(1), () => {});
+  else { cache.delete(key); cache.set(key, p); p.then(() => on?.(1), () => {}); }
   return p;
 }
 export function loadWheels(id: string) {
@@ -31,12 +32,14 @@ export function loadWheels(id: string) {
   if (!p) { p = bytes(`models/${id}.wheels.glb`, MODELS[id].wheels).then(parse); p.catch(() => cache.delete(key)); cache.set(key, p); }
   return p;
 }
-/** Free GPU memory of every car except the ones listed. */
-export function evict(keep: string[]) {
-  for (const [k, p] of cache) if (!keep.some((id) => k.startsWith(`${id}|`))) {
+/** Free the memory of the cars used longest ago; the listed ones always stay. */
+export function evict(keep: string[], max = 4) {
+  const ids = [...new Set([...cache.keys()].reverse().map((k) => k.split('|')[0]))]; const drop = ids.filter((id) => !keep.includes(id)).slice(Math.max(0, max - keep.length));
+  for (const [k, p] of cache) if (drop.includes(k.split('|')[0])) {
     cache.delete(k); p.then((g) => g.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }), () => {});
   }
 }
 const tl = new THREE.TextureLoader();
-export const loadShadow = (id: string) => tl.loadAsync(url(`tex/${id}.shadow.webp`));
+const shadows = new Map<string, Promise<THREE.Texture>>();
+export function loadShadow(id: string) { let p = shadows.get(id); if (!p) { p = tl.loadAsync(url(`tex/${id}.shadow.webp`)); p.catch(() => shadows.delete(id)); shadows.set(id, p); } return p; }
 export const img = (id: string, kind: 'card' | 'side' | 'hero') => url(`renders/${id}.${kind}.webp`);

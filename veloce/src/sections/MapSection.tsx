@@ -3,7 +3,7 @@ import { byId, CARS, fmt, type Car } from '../data/cars';
 import { useStore } from '../store';
 import { hasModel, img } from '../three/assets';
 import { goTo } from '../lib/scroll';
-import { Btn } from '../ui/bits';
+import { Btn, Tint } from '../ui/bits';
 
 const F0 = { brand: '', kind: '', drive: '', cls: '', ps: 0 };
 /** Topographic contours of a height field whose peaks are the cars themselves. */
@@ -22,7 +22,7 @@ export function MapSection() {
   const opt = useMemo(() => ({ brand: [...new Set(CARS.map((c) => c.brand))], kind: [...new Set(CARS.map((c) => c.kind))], drive: [...new Set(CARS.map((c) => c.drive))], cls: [...new Set(CARS.map((c) => c.cls))] }), []); const active = f.brand || f.kind || f.drive || f.cls || f.ps;
   const Sel = ({ k, l }: { k: 'brand' | 'kind' | 'drive' | 'cls'; l: string }) => <label className={f[k] ? 'on' : ''}><span className="vh">{l}</span><select value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}><option value="">{l}</option>{opt[k].map((o) => <option key={o}>{o}</option>)}</select></label>;
   return (
-    <section id="map" className={`map ${s ? 'side' : ''}`} style={{ ['--glow' as string]: t.glow, ['--mid' as string]: t.mid, ['--deep' as string]: t.deep }} aria-label="Карта автомобилей"><div className="map-bg" aria-hidden />
+    <section id="map" className={`map ${s ? 'side' : ''}`} aria-label="Карта автомобилей"><div className="map-bg" aria-hidden><Tint className="map-c" theme={t} /></div>
       <header data-ui><h2>Find Your <em>Machine</em></h2><div className="filters"><Sel k="brand" l="Бренд" /><Sel k="kind" l="Двигатель" /><Sel k="drive" l="Привод" /><Sel k="cls" l="Класс" /><label className={`pw ${f.ps ? 'on' : ''}`}>от {fmt(f.ps)} PS<input type="range" min={0} max={1000} step={50} value={f.ps} aria-label="Минимальная мощность" style={{ ['--k' as string]: f.ps / 1000 }} onChange={(e) => setF({ ...f, ps: +e.target.value })} /></label>{active ? <button className="lnk" onClick={() => setF(F0)}>Сбросить · {n}</button> : null}</div></header>
       <div className="field" data-ui><canvas ref={cv} aria-hidden /><span className="ax l">Comfort</span><span className="ax r">Track</span><span className="ax b">Classic</span><span className="ax t">Futuristic</span><i className="cx" /><i className="cy" />
         {CARS.map((c) => <button key={c.id} className={`pt ${ok(c) ? '' : 'out'} ${sel === c.id ? 'on' : ''} ${c.map[0] > .72 ? 'lft' : ''}`} tabIndex={ok(c) ? 0 : -1} style={{ left: `${6 + c.map[0] * 88}%`, bottom: `${5 + c.map[1] * 86}%`, ['--c' as string]: c.theme.glow }} data-cursor="open" onPointerEnter={() => setHov(c.id)} onPointerLeave={() => setHov(null)} onFocus={() => setHov(c.id)} onBlur={() => setHov(null)} onClick={() => setSel(sel === c.id ? null : c.id)} aria-label={`${c.brand} ${c.model}, ${c.ps} PS`}>
